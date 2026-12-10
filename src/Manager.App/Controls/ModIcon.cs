@@ -16,7 +16,7 @@ public sealed class ModIcon : Border
         AvaloniaProperty.Register<ModIcon, IImage?>(nameof(Source));
 
     private readonly Image _image = new() { Stretch = Stretch.Uniform };
-    private readonly Path _placeholder;
+    private readonly Viewbox _placeholder;
 
     static ModIcon()
     {
@@ -36,19 +36,26 @@ public sealed class ModIcon : Border
         this[!BackgroundProperty] = new DynamicResourceExtension(ThemeKeys.PanelColor);
         this[!BorderBrushProperty] = new DynamicResourceExtension(ThemeKeys.BorderColor);
 
-        _placeholder = new Path
+        var glyph = new Path
         {
             Data = Geometry.Parse("M12,3 L20,7.5 L20,16.5 L12,21 L4,16.5 L4,7.5 Z M4,7.5 L12,12 L20,7.5 M12,12 L12,21"),
             StrokeThickness = 1.5,
             StrokeJoin = PenLineJoin.Round,
-            Width = 18,
-            Height = 18,
-            Stretch = Stretch.Uniform,
+            Width = 24,
+            Height = 24,
+            Stretch = Stretch.None,
+        };
+        glyph[!Shape.StrokeProperty] = new DynamicResourceExtension(ThemeKeys.TextColor);
+
+        _placeholder = new Viewbox
+        {
+            Child = glyph,
+            Width = 20,
+            Height = 20,
             Opacity = 0.5,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
         };
-        _placeholder[!Shape.StrokeProperty] = new DynamicResourceExtension(ThemeKeys.TextColor);
 
         Child = new Panel { Children = { _placeholder, _image } };
     }

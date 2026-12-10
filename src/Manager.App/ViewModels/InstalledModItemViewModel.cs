@@ -31,6 +31,8 @@ public sealed partial class InstalledModItemViewModel : ObservableObject
 
     public bool IsRequired { get; init; }
 
+    public DateTime InstalledAt { get; init; }
+
     public string InstallPath => Mod.InstallPath;
 
     [ObservableProperty]

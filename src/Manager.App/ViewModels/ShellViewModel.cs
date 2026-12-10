@@ -17,7 +17,7 @@ public enum ShellSection
 public sealed partial class ShellViewModel : ObservableObject
 {
     private const string BepInExModId = DependencyResolver.BepInExModId;
-    private const string ConstanceKitModId = "constance-modding.constancekit";
+    private const string ConstanceKitModId = InstalledViewModel.ConstanceKitModId;
 
     private readonly ISettingsStore _settingsStore;
     private readonly IUiSettingsStore _uiSettingsStore;
@@ -46,7 +46,8 @@ public sealed partial class ShellViewModel : ObservableObject
         IDialogService dialogs,
         BrowseViewModel browse,
         InstalledViewModel installed,
-        SettingsViewModel settings)
+        SettingsViewModel settings,
+        GameSelectionViewModel gameSelection)
     {
         _settingsStore = settingsStore;
         _uiSettingsStore = uiSettingsStore;
@@ -61,6 +62,8 @@ public sealed partial class ShellViewModel : ObservableObject
         Browse = browse;
         Installed = installed;
         Settings = settings;
+        GameSelection = gameSelection;
+        GameSelection.InstallChosen = OnGameInstallChosenAsync;
 
         Installed.InstallStateChanged += () => _ = RefreshInstallStateAsync();
         Browse.InstalledChanged += () => _ = RefreshInstallStateAsync();
@@ -77,6 +80,8 @@ public sealed partial class ShellViewModel : ObservableObject
     public InstalledViewModel Installed { get; }
 
     public SettingsViewModel Settings { get; }
+
+    public GameSelectionViewModel GameSelection { get; }
 
     public NotificationService Notifications => _notifications;
 
@@ -222,43 +227,15 @@ public sealed partial class ShellViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
-    private async Task AutoDetectGameAsync()
+    private async Task OnGameInstallChosenAsync(GameInstall install)
     {
-        GameStatusText = "Searching for Constance...";
-        await DetectGameAsync(null);
-        if (GameInstall != null)
-        {
-            await SaveGamePathAsync(GameInstall.Path);
-            _notifications.ShowSuccess("Constance found: " + GameInstall.Path);
-            await RefreshInstallStateAsync();
-        }
-        else
-        {
-            _notifications.ShowError("No Constance install was found. Pick the folder manually.");
-        }
-    }
-
-    [RelayCommand]
-    private async Task ChooseGameFolderAsync()
-    {
-        string? path = await _dialogs.PickFolderAsync();
-        if (path == null)
-        {
-            return;
-        }
-
-        GameInstall? install = await Task.Run(() => _gameLocator.ValidateManualInstall(path));
-        if (install == null)
-        {
-            _notifications.ShowError("That folder does not contain a Constance install (CONSTANCE.exe not found).");
-            return;
-        }
-
         await SaveGamePathAsync(install.Path);
         await DetectGameAsync(install.Path);
-        _notifications.ShowSuccess("Game folder set: " + install.Path);
-        await RefreshInstallStateAsync();
+        if (GameInstall != null)
+        {
+            _notifications.ShowSuccess("Game folder set: " + GameInstall.Path);
+            await RefreshInstallStateAsync();
+        }
     }
 
     [RelayCommand]
@@ -478,23 +455,46 @@ public sealed partial class ShellViewModel : ObservableObject
                 install = await Task.Run(() => _gameLocator.ValidateManualInstall(preferredPath));
             }
 
-            install ??= (await _gameLocator.FindAsync()).FirstOrDefault();
+            IReadOnlyList<GameInstall> found = await GameSelection.ScanAsync();
+            if (install == null && found.Count == 1)
+            {
+                install = found[0];
+            }
+            else if (install != null)
+            {
+                install = found.FirstOrDefault(f => GameSelectionViewModel.SamePath(f.Path, install.Path)) ?? install;
+            }
 
             bool gameChanged = install?.Path != GameInstall?.Path;
             GameInstall = install;
             IsGameReady = install != null;
 
+            GameSelection.SetCurrent(install?.Path);
             if (install == null)
             {
                 GameVersion = null;
                 RawGameVersion = null;
                 GameVersionTip = string.Empty;
-                GameStatusText = "Constance not found";
-                SetupMessage = "Constance was not found on this machine. Locate the game folder to continue.";
                 NeedsCoreSetup = false;
+                if (found.Count > 1)
+                {
+                    GameStatusText = $"{found.Count} Constance installs detected";
+                    SetupMessage = "Several Constance installs were found. Pick the one to use.";
+                }
+                else
+                {
+                    GameStatusText = "Constance not found";
+                    SetupMessage = "Constance was not found on this machine. Locate the game folder to continue.";
+                }
             }
             else
             {
+                if (!GameSelectionViewModel.SamePath(preferredPath, install.Path))
+                {
+                    await SaveGamePathAsync(install.Path);
+                }
+
+                Settings.GamePath = install.Path;
                 await RefreshGameVersionAsync();
                 await UpdateCoreStateAsync();
             }

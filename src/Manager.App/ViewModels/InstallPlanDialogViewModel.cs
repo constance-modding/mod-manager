@@ -49,12 +49,34 @@ public sealed partial class InstallPlanDialogViewModel : ObservableObject
 
     public string TargetModName => _targetModName;
 
-    public string Title => Error == null ? "Install plan" : "Install plan - problems found";
+    public string Title => IsSucceeded
+        ? "Installation complete"
+        : Error == null ? "Install plan" : "Install plan - problems found";
+
+    public bool IsSucceeded => State == InstallPlanState.Succeeded;
+
+    public bool IsFailed => State == InstallPlanState.Failed;
+
+    public bool IsFinished => IsSucceeded || IsFailed;
+
+    public bool CanInstall => CanConfirm && !IsInstalling && !IsFinished;
+
+    public double PlanOpacity => IsSucceeded ? 0.55 : 1;
 
     public string SummaryText => $"Changes for \"{_targetModName}\" in the game folder:";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanInstall))]
     private bool _isInstalling;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSucceeded))]
+    [NotifyPropertyChangedFor(nameof(IsFailed))]
+    [NotifyPropertyChangedFor(nameof(IsFinished))]
+    [NotifyPropertyChangedFor(nameof(CanInstall))]
+    [NotifyPropertyChangedFor(nameof(PlanOpacity))]
+    [NotifyPropertyChangedFor(nameof(Title))]
+    private InstallPlanState _state = InstallPlanState.Review;
 
     [ObservableProperty]
     private string _progressText = string.Empty;
@@ -76,11 +98,12 @@ public sealed partial class InstallPlanDialogViewModel : ObservableObject
     [RelayCommand]
     private async Task ConfirmAsync()
     {
-        if (IsInstalling || !CanConfirm)
+        if (IsInstalling || !CanConfirm || IsSucceeded)
         {
             return;
         }
 
+        State = InstallPlanState.Review;
         IsInstalling = true;
         ResultText = null;
         ProgressText = string.Empty;
@@ -104,12 +127,12 @@ public sealed partial class InstallPlanDialogViewModel : ObservableObject
                 ResultText = result.Warnings.Count > 0
                     ? "Installation completed with warnings."
                     : "Installation completed.";
-                Completion.TrySetResult(true);
-                CloseRequested?.Invoke(this, EventArgs.Empty);
+                State = InstallPlanState.Succeeded;
             }
             else
             {
                 ResultText = result.Error ?? "Installation failed.";
+                State = InstallPlanState.Failed;
             }
         }
         catch (OperationCanceledException)
@@ -121,6 +144,7 @@ public sealed partial class InstallPlanDialogViewModel : ObservableObject
         catch (Exception ex)
         {
             ResultText = "Installation failed: " + ex.Message;
+            State = InstallPlanState.Failed;
         }
         finally
         {
@@ -128,6 +152,13 @@ public sealed partial class InstallPlanDialogViewModel : ObservableObject
             _cancellationTokenSource?.Dispose();
             _cancellationTokenSource = null;
         }
+    }
+
+    [RelayCommand]
+    private void Close()
+    {
+        Completion.TrySetResult(IsSucceeded);
+        CloseRequested?.Invoke(this, EventArgs.Empty);
     }
 
     [RelayCommand]
@@ -142,6 +173,13 @@ public sealed partial class InstallPlanDialogViewModel : ObservableObject
         Completion.TrySetResult(false);
         CloseRequested?.Invoke(this, EventArgs.Empty);
     }
+}
+
+public enum InstallPlanState
+{
+    Review,
+    Succeeded,
+    Failed,
 }
 
 public sealed class PlanOperationItemViewModel

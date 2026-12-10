@@ -69,6 +69,7 @@ internal static class Program
         Directory.CreateDirectory(dataDirectory);
 
         GameStore gameStore = GameStore.Manual;
+        IReadOnlyList<GameInstall>? setupInstalls = null;
         string? databaseUrlArg = GetArg(args, "--database-url", null);
         string databaseUrl;
         bool needsSampleDatabase;
@@ -103,6 +104,11 @@ internal static class Program
             gameDirectory = null;
             databaseUrl = databaseUrlArg ?? SampleDatabaseUrl(workDirectory);
             needsSampleDatabase = databaseUrlArg == null;
+            setupInstalls =
+            [
+                FakeGameLocator.Create(SampleData.CreateFakeGame(Path.Combine(workDirectory, "Steam", "Constance")), GameStore.Steam),
+                FakeGameLocator.Create(SampleData.CreateFakeGame(Path.Combine(workDirectory, "GOG Games", "Constance")), GameStore.Gog),
+            ];
         }
 
         File.WriteAllText(Path.Combine(dataDirectory, "ui-settings.json"),
@@ -114,7 +120,9 @@ internal static class Program
             DataDirectory = dataDirectory,
             ConfigureServices = c =>
             {
-                c.AddSingleton<IGameLocator>(new FakeGameLocator(gameDirectory, gameStore));
+                c.AddSingleton<IGameLocator>(setupInstalls != null
+                    ? new FakeGameLocator(setupInstalls)
+                    : new FakeGameLocator(gameDirectory, gameStore));
                 c.AddSingleton<Manager.App.Services.IReadmeService>(new FakeReadmeService());
             },
         });
@@ -151,6 +159,8 @@ internal static class Program
 
         if (profile == "setup")
         {
+            shell.GameSelection.VersionsTask.GetAwaiter().GetResult();
+            Console.WriteLine($"  detected installs: {shell.GameSelection.Installs.Count}");
             Capture(window, Path.Combine(outDirectory, $"{prefix}-setup.png"));
             Console.WriteLine($"Done: {outDirectory}");
             return;
@@ -179,6 +189,18 @@ internal static class Program
         WaitUntil(() => !shell.Installed.IsLoading, TimeSpan.FromSeconds(60), "installed list");
         Capture(window, Path.Combine(outDirectory, $"{prefix}-installed.png"));
         CaptureScaled(window, Path.Combine(outDirectory, $"{prefix}-installed-closeup.png"), 2);
+
+        shell.Installed.Mods[^1].Icon = null;
+        CaptureScaled(window, Path.Combine(outDirectory, $"{prefix}-installed-placeholder.png"), 2);
+
+        shell.Installed.SearchText = "diff";
+        Pump(300);
+        Capture(window, Path.Combine(outDirectory, $"{prefix}-installed-search.png"));
+        shell.Installed.SearchText = string.Empty;
+        shell.Installed.SelectedSort = shell.Installed.SortOptions[3];
+        Pump(300);
+        Capture(window, Path.Combine(outDirectory, $"{prefix}-installed-sorted.png"));
+        shell.Installed.SelectedSort = shell.Installed.SortOptions[0];
 
         ModDatabase? database = shell.Installed.Database;
         shell.Installed.Database = null;
@@ -235,6 +257,30 @@ internal static class Program
         Console.WriteLine($"  plan: success={plan.Success}, operations={plan.Operations.Count}, warnings={plan.Warnings.Count}, error={plan.Error ?? "none"}");
         var dialog = new InstallPlanDialog { DataContext = viewModel };
         dialog.Show();
+        PumpDialog(dialog);
+        Capture(dialog, path);
+
+        viewModel.ConfirmCommand.ExecuteAsync(null);
+        WaitUntil(() => viewModel.IsFinished, TimeSpan.FromSeconds(60), "install");
+        Console.WriteLine($"  install result: {viewModel.ResultText}");
+        PumpDialog(dialog);
+        Capture(dialog, path.Replace("-install-plan.png", "-install-plan-failed.png"));
+        dialog.Close();
+
+        var successViewModel = new InstallPlanDialogViewModel(
+            plan, database, gameDirectory, "Faster Loading", AlwaysSucceedsInstallService.Create());
+        var successDialog = new InstallPlanDialog { DataContext = successViewModel };
+        successDialog.Show();
+        PumpDialog(successDialog);
+        successViewModel.ConfirmCommand.ExecuteAsync(null);
+        WaitUntil(() => successViewModel.IsFinished, TimeSpan.FromSeconds(30), "simulated install");
+        PumpDialog(successDialog);
+        Capture(successDialog, path.Replace("-install-plan.png", "-install-plan-done.png"));
+        successDialog.Close();
+    }
+
+    private static void PumpDialog(Window dialog)
+    {
         Pump(300);
         double previousHeight = -1;
         for (int i = 0; i < 15 && Math.Abs(dialog.Bounds.Height - previousHeight) > 0.5; i++)
@@ -243,9 +289,6 @@ internal static class Program
             dialog.UpdateLayout();
             Pump(120);
         }
-
-        Capture(dialog, path);
-        dialog.Close();
     }
 
     private static void WaitForLayout(Window window)

@@ -129,9 +129,9 @@
                       HorizontalAlignment="Stretch">
               <ComboBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:ModVersionItemViewModel">
-                  <StackPanel Orientation="Horizontal" Spacing="6">
-                    <TextBlock Text="{Binding VersionString}" />
-                    <TextBlock Text="(latest)" IsVisible="{Binding IsLatest}" Opacity="0.55" FontSize="11" />
+                  <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding VersionString}" VerticalAlignment="Center" />
+                    <TextBlock Text="(latest)" IsVisible="{Binding IsLatest}" Opacity="0.55" FontSize="11" VerticalAlignment="Center" />
                   </StackPanel>
                 </DataTemplate>
               </ComboBox.ItemTemplate>

@@ -45,11 +45,81 @@ public sealed class GameLocator : IGameLocator
     private const string GogGamesRegistryKey = @"SOFTWARE\WOW6432Node\GOG.com\Games";
     private const string GogGameName = "Constance";
 
-    private readonly IRegistryReader _registry;
+    private const string DefaultInstallFolderName = "Constance";
 
-    public GameLocator(IRegistryReader? registryReader = null)
+    private readonly IRegistryReader _registry;
+    private readonly IReadOnlyList<string> _commonLocations;
+
+    public GameLocator(IRegistryReader? registryReader = null, IReadOnlyList<string>? commonLocations = null)
     {
         _registry = registryReader ?? new WindowsRegistryReader();
+        _commonLocations = commonLocations ?? [];
+    }
+
+    public static IReadOnlyList<string> DefaultCommonLocations()
+    {
+        var locations = new List<string>();
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+        if (OperatingSystem.IsWindows())
+        {
+            var roots = new List<string>();
+            foreach (Environment.SpecialFolder folder in new[]
+                     {
+                         Environment.SpecialFolder.ProgramFilesX86,
+                         Environment.SpecialFolder.ProgramFiles,
+                     })
+            {
+                string path = Environment.GetFolderPath(folder);
+                if (!string.IsNullOrEmpty(path))
+                {
+                    roots.Add(path);
+                }
+            }
+
+            foreach (string root in roots)
+            {
+                locations.Add(Path.Combine(root, "Steam", "steamapps", "common", DefaultInstallFolderName));
+                locations.Add(Path.Combine(root, "GOG Galaxy", "Games", DefaultInstallFolderName));
+            }
+
+            try
+            {
+                foreach (DriveInfo drive in DriveInfo.GetDrives())
+                {
+                    if (drive.DriveType != DriveType.Fixed || !drive.IsReady)
+                    {
+                        continue;
+                    }
+
+                    string driveRoot = drive.RootDirectory.FullName;
+                    locations.Add(Path.Combine(driveRoot, "SteamLibrary", "steamapps", "common", DefaultInstallFolderName));
+                    locations.Add(Path.Combine(driveRoot, "Steam", "steamapps", "common", DefaultInstallFolderName));
+                    locations.Add(Path.Combine(driveRoot, "GOG Games", DefaultInstallFolderName));
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+            }
+        }
+        else
+        {
+            foreach (string steamRoot in new[]
+                     {
+                         Path.Combine(home, ".steam", "steam"),
+                         Path.Combine(home, ".local", "share", "Steam"),
+                         Path.Combine(home, ".var", "app", "com.valvesoftware.Steam", ".local", "share", "Steam"),
+                         Path.Combine(home, "snap", "steam", "common", ".local", "share", "Steam"),
+                     })
+            {
+                locations.Add(Path.Combine(steamRoot, "steamapps", "common", DefaultInstallFolderName));
+            }
+
+            locations.Add(Path.Combine(home, "GOG Games", DefaultInstallFolderName));
+            locations.Add(Path.Combine(home, "Games", DefaultInstallFolderName));
+        }
+
+        return locations;
     }
 
     public Task<IReadOnlyList<GameInstall>> FindAsync(CancellationToken cancellationToken = default) =>
@@ -70,12 +140,10 @@ public sealed class GameLocator : IGameLocator
                     libraryRoot,
                     "steamapps",
                     $"appmanifest_{SteamAppId}.acf");
-                if (!File.Exists(manifestPath))
-                {
-                    continue;
-                }
-
-                GameInstall? install = TryReadSteamManifest(manifestPath, libraryRoot);
+                GameInstall? install = File.Exists(manifestPath)
+                    ? TryReadSteamManifest(manifestPath, libraryRoot)
+                    : null;
+                install ??= TryReadDefaultSteamFolder(libraryRoot);
                 if (install != null && seen.Add(install.Path))
                 {
                     installs.Add(install);
@@ -94,7 +162,35 @@ public sealed class GameLocator : IGameLocator
             }
         }
 
+        foreach (string location in _commonLocations)
+        {
+            GameInstall? install = ValidateGameDirectory(location);
+            if (install != null && seen.Add(install.Path))
+            {
+                installs.Add(install with { Store = InferStore(install.Path) });
+            }
+        }
+
         return installs;
+    }
+
+    private static GameStore InferStore(string path)
+    {
+        if (path.Contains("steamapps", StringComparison.OrdinalIgnoreCase))
+        {
+            return GameStore.Steam;
+        }
+
+        return path.Contains("GOG", StringComparison.OrdinalIgnoreCase) ? GameStore.Gog : GameStore.Manual;
+    }
+
+    private static GameInstall? TryReadDefaultSteamFolder(string libraryRoot)
+    {
+        GameInstall? validated = ValidateGameDirectory(
+            Path.Combine(libraryRoot, "steamapps", "common", DefaultInstallFolderName));
+        return validated == null
+            ? null
+            : validated with { Store = GameStore.Steam, Platform = SteamPlatform(libraryRoot) };
     }
 
     private IEnumerable<string> GetCandidateSteamRoots()

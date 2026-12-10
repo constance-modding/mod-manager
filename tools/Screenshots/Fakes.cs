@@ -3,23 +3,36 @@ using Manager.Core;
 
 namespace Screenshots;
 
-internal sealed class FakeGameLocator(string? gamePath, GameStore store) : IGameLocator
+internal sealed class FakeGameLocator(IReadOnlyList<GameInstall> installs) : IGameLocator
 {
-    public Task<IReadOnlyList<GameInstall>> FindAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<GameInstall>>(gamePath == null ? [] : [CreateInstall()]);
-
-    public GameInstall? ValidateManualInstall(string path) =>
-        gamePath != null &&
-        string.Equals(Path.GetFullPath(path), Path.GetFullPath(gamePath), StringComparison.OrdinalIgnoreCase)
-            ? CreateInstall()
-            : null;
-
-    private GameInstall CreateInstall() => new()
+    public FakeGameLocator(string? gamePath, GameStore store)
+        : this(gamePath == null ? [] : [Create(gamePath, store)])
     {
-        Path = gamePath!,
+    }
+
+    public static GameInstall Create(string path, GameStore store) => new()
+    {
+        Path = path,
         Store = store,
         Platform = GamePlatform.WindowsNative,
     };
+
+    public Task<IReadOnlyList<GameInstall>> FindAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(installs);
+
+    public GameInstall? ValidateManualInstall(string path) =>
+        installs.FirstOrDefault(i =>
+            string.Equals(Path.GetFullPath(i.Path), Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase));
+}
+
+internal class AlwaysSucceedsInstallService : System.Reflection.DispatchProxy
+{
+    public static IInstallService Create() => Create<IInstallService, AlwaysSucceedsInstallService>();
+
+    protected override object? Invoke(System.Reflection.MethodInfo? targetMethod, object?[]? args) =>
+        targetMethod?.Name == nameof(IInstallService.InstallPlanAsync)
+            ? Task.FromResult(new ModOperationResult { Success = true })
+            : throw new NotSupportedException();
 }
 
 internal sealed class FakeReadmeService : IReadmeService

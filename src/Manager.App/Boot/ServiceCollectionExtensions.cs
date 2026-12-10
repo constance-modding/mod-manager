@@ -17,7 +17,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ISettingsStore, SettingsStore>();
         services.AddSingleton<IUiSettingsStore, UiSettingsStore>();
         services.AddSingleton<IRegistryReader, WindowsRegistryReader>();
-        services.AddSingleton<IGameLocator, GameLocator>();
+        services.AddSingleton<IGameLocator>(sp => new GameLocator(
+            sp.GetRequiredService<IRegistryReader>(),
+            GameLocator.DefaultCommonLocations()));
         services.AddSingleton<IGameVersionProvider, GameVersionProvider>();
 
         services.AddSingleton<ILoggerFactory>(sp => new FileLoggerFactory(
@@ -51,6 +53,7 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton<BrowseViewModel>();
         services.AddSingleton<InstalledViewModel>();
+        services.AddSingleton<GameSelectionViewModel>();
         services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<ShellViewModel>();
 

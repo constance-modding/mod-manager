@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Manager.App.ViewModels"
+             xmlns:views="using:Manager.App.Views"
              xmlns:theme="clr-namespace:Manager.Theme;assembly=Manager.Theme"
              x:Class="Manager.App.Views.SettingsView"
              x:DataType="vm:SettingsViewModel">
@@ -47,10 +48,12 @@
             <Grid ColumnDefinitions="*,Auto">
               <TextBox Text="{Binding GamePath}" PlaceholderText="Path to the Constance install folder" />
               <Button Grid.Column="1"
-                      Content="Browse..."
+                      Content="Choose folder..."
                       Command="{Binding BrowseGamePathCommand}"
                       Margin="8,0,0,0" />
             </Grid>
+            <TextBlock Classes="label" Text="Detected installs" Margin="0,6,0,0" />
+            <views:GameInstallList DataContext="{Binding GameSelection}" />
           </StackPanel>
         </Border>
 

@@ -21,8 +21,10 @@ public sealed partial class SettingsViewModel : ObservableObject
         IGameLocator gameLocator,
         IAppPaths paths,
         IDialogService dialogs,
-        NotificationService notifications)
+        NotificationService notifications,
+        GameSelectionViewModel gameSelection)
     {
+        GameSelection = gameSelection;
         _settingsStore = settingsStore;
         _uiSettingsStore = uiSettingsStore;
         _gameLocator = gameLocator;
@@ -32,6 +34,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     public event Func<AppSettings, Task>? Saved;
+
+    public GameSelectionViewModel GameSelection { get; }
 
     public Func<bool>? IsOperationBusy { get; set; }
 
@@ -143,14 +147,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private void OpenLogFolder() => _dialogs.OpenFolder(Path.GetDirectoryName(LogFilePath)!);
 
     [RelayCommand]
-    private async Task BrowseGamePathAsync()
-    {
-        string? path = await _dialogs.PickFolderAsync();
-        if (path != null)
-        {
-            GamePath = path;
-        }
-    }
+    private Task BrowseGamePathAsync() => GameSelection.ChooseFolderCommand.ExecuteAsync(null);
 
     [RelayCommand]
     private async Task ClearCachesAsync()

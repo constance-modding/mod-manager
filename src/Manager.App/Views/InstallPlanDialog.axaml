@@ -16,7 +16,9 @@
     <Border Background="{DynamicResource Constance.PanelColor}"
             CornerRadius="8"
             Padding="14,10"
-            MaxHeight="260">
+            MaxHeight="260"
+            Opacity="{Binding PlanOpacity}"
+            IsHitTestVisible="{Binding !IsFinished}">
       <ScrollViewer>
         <ItemsControl ItemsSource="{Binding Operations}">
           <ItemsControl.ItemTemplate>
@@ -57,12 +59,15 @@
     <TextBlock Text="{Binding ResultText}" IsVisible="{Binding HasResult}" TextWrapping="Wrap" FontSize="12" />
 
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,6,0,0">
-      <Button Content="Cancel" Command="{Binding CancelCommand}" />
+      <Button Content="Cancel" Command="{Binding CancelCommand}" IsVisible="{Binding !IsFinished}" />
       <Button Content="Install"
               Command="{Binding ConfirmCommand}"
-              IsEnabled="{Binding CanConfirm}"
-              IsVisible="{Binding !IsInstalling}"
+              IsEnabled="{Binding CanInstall}"
+              IsVisible="{Binding !IsFinished}"
               Classes="accent" />
+      <Button Content="Close" Command="{Binding CloseCommand}" IsVisible="{Binding IsFailed}" />
+      <Button Content="Retry" Command="{Binding ConfirmCommand}" IsVisible="{Binding IsFailed}" Classes="accent" />
+      <Button Content="Close" Command="{Binding CloseCommand}" IsVisible="{Binding IsSucceeded}" Classes="accent" />
     </StackPanel>
   </StackPanel>
 </Window>

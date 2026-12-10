@@ -9,8 +9,22 @@ using ModDb.Models;
 
 namespace Manager.App.ViewModels;
 
+public enum InstalledSort
+{
+    NameAscending,
+    NameDescending,
+    RecentlyInstalled,
+    EnabledFirst,
+    UpdatesFirst,
+}
+
+public sealed record InstalledSortOption(InstalledSort Value, string Label);
+
 public sealed partial class InstalledViewModel : ObservableObject
 {
+    internal const string ConstanceKitModId = "constance-modding.constancekit";
+
+    private readonly List<InstalledModItemViewModel> _allMods = [];
     private readonly IInstalledModScanner _scanner;
     private readonly IInstallService _installService;
     private readonly IDialogService _dialogs;
@@ -31,11 +45,83 @@ public sealed partial class InstalledViewModel : ObservableObject
         _installService = installService;
         _dialogs = dialogs;
         _notifications = notifications;
+        _selectedSort = SortOptions[0];
     }
 
     public event Action? InstallStateChanged;
 
     public ObservableCollection<InstalledModItemViewModel> Mods { get; } = new();
+
+    public IReadOnlyList<InstalledSortOption> SortOptions { get; } =
+    [
+        new(InstalledSort.NameAscending, "Name A-Z"),
+        new(InstalledSort.NameDescending, "Name Z-A"),
+        new(InstalledSort.RecentlyInstalled, "Recently installed"),
+        new(InstalledSort.EnabledFirst, "Enabled first"),
+        new(InstalledSort.UpdatesFirst, "Updates first"),
+    ];
+
+    public Func<string, bool> IsGameRunning { get; set; } = GameProcess.IsRunning;
+
+    [ObservableProperty]
+    private string _searchText = string.Empty;
+
+    [ObservableProperty]
+    private InstalledSortOption _selectedSort;
+
+    public string CountText => Mods.Count == _allMods.Count
+        ? $"{_allMods.Count} mods"
+        : $"{Mods.Count} of {_allMods.Count} mods";
+
+    public bool HasNoMatches => _allMods.Count > 0 && Mods.Count == 0;
+
+    public bool CanEnableAll => !IsBusy && GameDirectory != null && _allMods.Any(m => !m.IsEnabled);
+
+    public bool CanDisableAll =>
+        !IsBusy && GameDirectory != null && _allMods.Any(m => m.IsEnabled && !IsProtected(m));
+
+    partial void OnSearchTextChanged(string value) => ApplyView();
+
+    partial void OnSelectedSortChanged(InstalledSortOption value) => ApplyView();
+
+    public static IReadOnlyList<InstalledModItemViewModel> Arrange(
+        IEnumerable<InstalledModItemViewModel> items,
+        string? search,
+        InstalledSort sort)
+    {
+        string query = search?.Trim() ?? string.Empty;
+        IEnumerable<InstalledModItemViewModel> filtered = query.Length == 0
+            ? items
+            : items.Where(m => m.DisplayName.Contains(query, StringComparison.OrdinalIgnoreCase)
+                || m.Id.Contains(query, StringComparison.OrdinalIgnoreCase));
+
+        IOrderedEnumerable<InstalledModItemViewModel> ordered = sort switch
+        {
+            InstalledSort.NameDescending => filtered.OrderByDescending(m => m.DisplayName, StringComparer.OrdinalIgnoreCase),
+            InstalledSort.RecentlyInstalled => filtered.OrderByDescending(m => m.InstalledAt),
+            InstalledSort.EnabledFirst => filtered.OrderByDescending(m => m.IsEnabled),
+            InstalledSort.UpdatesFirst => filtered.OrderByDescending(m => m.HasUpdate),
+            _ => filtered.OrderBy(m => m.DisplayName, StringComparer.OrdinalIgnoreCase),
+        };
+
+        return [.. ordered.ThenBy(m => m.DisplayName, StringComparer.OrdinalIgnoreCase)];
+    }
+
+    private static bool IsProtected(InstalledModItemViewModel item) =>
+        item.IsRequired || string.Equals(item.Id, ConstanceKitModId, StringComparison.Ordinal);
+
+    private void ApplyView()
+    {
+        IReadOnlyList<InstalledModItemViewModel> view = Arrange(_allMods, SearchText, SelectedSort.Value);
+        Mods.Clear();
+        foreach (InstalledModItemViewModel item in view)
+        {
+            Mods.Add(item);
+        }
+
+        OnPropertyChanged(nameof(CountText));
+        OnPropertyChanged(nameof(HasNoMatches));
+    }
 
     public string? GameDirectory { get; set; }
 
@@ -54,13 +140,18 @@ public sealed partial class InstalledViewModel : ObservableObject
     [ObservableProperty]
     private bool _isBusy;
 
-    public bool HasUpdates => Mods.Any(m => m.HasUpdate);
+    public bool HasUpdates => _allMods.Any(m => m.HasUpdate);
 
     public bool HasLoadError => LoadError != null;
 
     partial void OnLoadErrorChanged(string? value) => OnPropertyChanged(nameof(HasLoadError));
 
-    partial void OnIsBusyChanged(bool value) => OnPropertyChanged(nameof(CanUpdateAll));
+    partial void OnIsBusyChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanUpdateAll));
+        OnPropertyChanged(nameof(CanEnableAll));
+        OnPropertyChanged(nameof(CanDisableAll));
+    }
 
     public bool CanUpdateAll => !IsBusy && HasUpdates && GameDirectory != null && Database != null;
 
@@ -68,7 +159,8 @@ public sealed partial class InstalledViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(GameDirectory))
         {
-            Mods.Clear();
+            _allMods.Clear();
+            ApplyView();
             return;
         }
 
@@ -106,11 +198,12 @@ public sealed partial class InstalledViewModel : ObservableObject
             }
 
             List<InstalledMod> ordered = [.. scanned.OrderBy(m => m.Name ?? m.Id, StringComparer.OrdinalIgnoreCase)];
-            Mods.Clear();
+            _allMods.Clear();
             foreach (InstalledMod mod in ordered)
             {
                 var item = new InstalledModItemViewModel(mod)
                 {
+                    InstalledAt = GetInstalledAt(mod),
                     EnabledChanged = OnItemEnabledChangedAsync,
                     UninstallRequested = UninstallAsync,
                     IsRequired = Database?.Mods.Any(m =>
@@ -122,11 +215,12 @@ public sealed partial class InstalledViewModel : ObservableObject
                 }
 
                 item.MarkReady();
-                Mods.Add(item);
+                _allMods.Add(item);
             }
 
+            ApplyView();
             NotifyUpdateState();
-            _ = LoadIconsAsync([.. Mods]);
+            _ = LoadIconsAsync([.. _allMods]);
         }
         catch (OperationCanceledException)
         {
@@ -331,6 +425,112 @@ public sealed partial class InstalledViewModel : ObservableObject
         finally
         {
             item.IsToggling = false;
+            NotifyUpdateState();
+        }
+    }
+
+    [RelayCommand]
+    private Task EnableAllAsync() => SetAllEnabledAsync(true);
+
+    [RelayCommand]
+    private Task DisableAllAsync() => SetAllEnabledAsync(false);
+
+    private async Task SetAllEnabledAsync(bool enabled)
+    {
+        if (string.IsNullOrWhiteSpace(GameDirectory) || IsBusy)
+        {
+            return;
+        }
+
+        string gameDirectory = GameDirectory;
+        if (IsGameRunning(gameDirectory))
+        {
+            _notifications.ShowError("Close the game before changing mod state.");
+            return;
+        }
+
+        List<InstalledModItemViewModel> targets =
+            [.. _allMods.Where(m => m.IsEnabled != enabled && (enabled || !IsProtected(m)))];
+        int kept = enabled ? 0 : _allMods.Count(m => m.IsEnabled && IsProtected(m));
+        string verb = enabled ? "enabled" : "disabled";
+        if (targets.Count == 0)
+        {
+            _notifications.ShowInfo(enabled ? "Every mod is already enabled." : "No mod can be disabled.");
+            return;
+        }
+
+        IsBusy = true;
+        int changed = 0;
+        string? firstError = null;
+        int failed = 0;
+        try
+        {
+            await _dialogs.ShowProgressAsync(enabled ? "Enabling mods" : "Disabling mods", async (progress, cancellationToken) =>
+            {
+                for (int i = 0; i < targets.Count; i++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    InstalledModItemViewModel item = targets[i];
+                    progress.Report(new ModOperationProgress(
+                        item.DisplayName, enabled ? "Enabling..." : "Disabling...", (double)i / targets.Count));
+                    ModOperationResult result =
+                        await _installService.SetEnabledAsync(item.Id, gameDirectory, enabled, cancellationToken);
+                    if (result.Success)
+                    {
+                        changed++;
+                        item.SetEnabledSilently(enabled);
+                    }
+                    else
+                    {
+                        failed++;
+                        firstError ??= result.Error;
+                    }
+                }
+
+                return failed == 0;
+            });
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            failed++;
+            firstError ??= ex.Message;
+        }
+        finally
+        {
+            IsBusy = false;
+            NotifyUpdateState();
+        }
+
+        string summary = $"{changed} of {targets.Count} mods {verb}.";
+        if (kept > 0)
+        {
+            summary += $" {kept} required mod{(kept == 1 ? string.Empty : "s")} kept enabled.";
+        }
+
+        if (failed > 0)
+        {
+            _notifications.ShowWarning($"{summary} {firstError}".TrimEnd());
+        }
+        else
+        {
+            _notifications.ShowSuccess(summary);
+        }
+
+        if (changed > 0)
+        {
+            InstallStateChanged?.Invoke();
+        }
+    }
+
+    private static DateTime GetInstalledAt(InstalledMod mod)
+    {
+        try
+        {
+            return mod.IsFile ? File.GetCreationTimeUtc(mod.InstallPath) : Directory.GetCreationTimeUtc(mod.InstallPath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return DateTime.MinValue;
         }
     }
 
@@ -338,5 +538,7 @@ public sealed partial class InstalledViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(HasUpdates));
         OnPropertyChanged(nameof(CanUpdateAll));
+        OnPropertyChanged(nameof(CanEnableAll));
+        OnPropertyChanged(nameof(CanDisableAll));
     }
 }

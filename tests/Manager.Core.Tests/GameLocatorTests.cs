@@ -98,6 +98,36 @@ public class GameLocatorTests : IDisposable
     }
 
     [Fact]
+    public async Task FindsSteamFolderWithoutManifest()
+    {
+        string steamRoot = System.IO.Path.Combine(_temp.Path, "steam");
+        string gameDirectory = CreateGameDirectory(
+            System.IO.Path.Combine(steamRoot, "steamapps", "common", "Constance"));
+
+        FakeRegistry registry = new();
+        registry.Values[(RegistryHiveTarget.HkCurrentUser, @"Software\Valve\Steam", "SteamPath")] = steamRoot;
+
+        GameInstall install = Assert.Single(await new GameLocator(registry).FindAsync());
+
+        Assert.Equal(GameStore.Steam, install.Store);
+        Assert.Equal(gameDirectory, install.Path);
+    }
+
+    [Fact]
+    public async Task FindsCommonLocationsAndSkipsDuplicates()
+    {
+        string gog = CreateGameDirectory(System.IO.Path.Combine(_temp.Path, "GOG Games", "Constance"));
+        string other = CreateGameDirectory(System.IO.Path.Combine(_temp.Path, "Games", "Constance"));
+        string[] locations = [gog, other, gog, System.IO.Path.Combine(_temp.Path, "missing")];
+
+        IReadOnlyList<GameInstall> installs = await new GameLocator(new FakeRegistry(), locations).FindAsync();
+
+        Assert.Equal(2, installs.Count);
+        Assert.Equal(GameStore.Gog, installs[0].Store);
+        Assert.Equal(GameStore.Manual, installs[1].Store);
+    }
+
+    [Fact]
     public void ManualValidationRequiresExeAndDataFolder()
     {
         string gameDirectory = CreateGameDirectory(System.IO.Path.Combine(_temp.Path, "manual"));

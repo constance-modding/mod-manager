@@ -67,7 +67,7 @@ public sealed class DialogService : IDialogService
 
         var window = new InstallPlanDialog { DataContext = viewModel };
         viewModel.CloseRequested += (_, _) => window.Close();
-        window.Closed += (_, _) => viewModel.Completion.TrySetResult(false);
+        window.Closed += (_, _) => viewModel.Completion.TrySetResult(viewModel.IsSucceeded);
 
         // The install transaction must not be orphaned by closing the dialog.
         window.Closing += (_, e) =>

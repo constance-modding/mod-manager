@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Manager.App.ViewModels"
+             xmlns:views="using:Manager.App.Views"
              xmlns:theme="clr-namespace:Manager.Theme;assembly=Manager.Theme"
              x:Class="Manager.App.Views.SetupView"
              x:DataType="vm:ShellViewModel">
@@ -8,7 +9,7 @@
     <theme:ConstanceFrame Role="CardFrame"
                           HorizontalAlignment="Center"
                           VerticalAlignment="Center"
-                          Width="540"
+                          Width="600"
                           Padding="36,30">
       <StackPanel Spacing="14">
         <Image Source="{DynamicResource Constance.Logo}"
@@ -25,14 +26,7 @@
                    TextWrapping="Wrap"
                    TextAlignment="Center"
                    Opacity="0.85" />
-        <theme:PrimaryButton Content="Find Constance automatically"
-                             Command="{Binding AutoDetectGameCommand}"
-                             HorizontalAlignment="Stretch"
-                             Active="True"
-                             Margin="0,8,0,0" />
-        <Button Content="Choose game folder..."
-                Command="{Binding ChooseGameFolderCommand}"
-                HorizontalAlignment="Stretch" />
+        <views:GameInstallList DataContext="{Binding GameSelection}" Margin="0,8,0,0" />
         <TextBlock Text="{Binding GameStatusText}"
                    TextAlignment="Center"
                    Opacity="0.6"
