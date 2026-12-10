@@ -106,5 +106,5 @@ jobs:
         with:
           fail_on_unmatched_files: true
           files: |
-            ConstanceModManager-${{ github.ref_name }}-win-x64.zip
-            ConstanceModManager-${{ github.ref_name }}-linux-x64.tar.gz
+            ConstanceModManager-*-win-x64.zip
+            ConstanceModManager-*-linux-x64.tar.gz
