@@ -70,6 +70,12 @@ internal static class SampleData
             iconUris[i] = "file:///" + iconPath.Replace('\\', '/');
         }
 
+        string oldTuning = Path.Combine(workDirectory, "game", "BepInEx", "plugins-disabled", "net.example.OldTuning");
+        if (Directory.Exists(oldTuning))
+        {
+            CreateIconPng(Path.Combine(oldTuning, "icon.png"), 32, 32, 0x8E, 0x8E, 0x99);
+        }
+
         object database = new
         {
             schemaVersion = 1,

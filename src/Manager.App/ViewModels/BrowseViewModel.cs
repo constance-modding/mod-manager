@@ -30,6 +30,8 @@ public sealed partial class BrowseViewModel : ObservableObject
     private CancellationTokenSource? _iconCts;
     private CancellationTokenSource? _searchCts;
     private bool _databaseLocal;
+
+    public bool DatabaseIsLocal => _databaseLocal;
     private bool _isRefreshing;
     private bool _refreshPending;
     private string _lastDatabaseUrl = ModIndexClient.DefaultDatabaseUrl;

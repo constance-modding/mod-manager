@@ -36,14 +36,6 @@
     <Setter Property="FontWeight" Value="{DynamicResource Constance.TitleFontWeight}" />
   </Style>
 
-  <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Foreground" Value="{DynamicResource Constance.OnAccentColor}" />
-  </Style>
-
-  <Style Selector="ListBoxItem:selected">
-    <Setter Property="Foreground" Value="{DynamicResource Constance.OnAccentColor}" />
-  </Style>
-
   <Style Selector="theme|ConstanceFrame">
     <Setter Property="Template">
       <ControlTemplate>
@@ -79,7 +71,4 @@
     </Setter>
   </Style>
 
-  <Style Selector="theme|PrimaryButton:disabled">
-    <Setter Property="Opacity" Value="0.55" />
-  </Style>
 </Styles>

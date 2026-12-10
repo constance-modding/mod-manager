@@ -553,6 +553,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private void OnDatabaseReloaded()
     {
         Installed.Database = Browse.Database;
+        Installed.DatabaseIsLocal = Browse.DatabaseIsLocal;
         _ = RefreshInstallStateAsync();
     }
 

@@ -1,8 +1,12 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fluent2="using:Avalonia.Themes.Fluent2"
              x:Class="Manager.App.App">
   <Application.Styles>
-    <FluentTheme />
+    <fluent2:Fluent2Theme />
+    <Style Selector="ListBoxItem">
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
     <Style Selector="ListBox">
       <Setter Property="Background" Value="Transparent" />
     </Style>
@@ -11,6 +15,35 @@
       <Setter Property="Foreground" Value="{DynamicResource Constance.OnAccentColor}" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="BorderBrush" Value="{DynamicResource Constance.AccentColor}" />
+    </Style>
+    <Style Selector="CheckBox">
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="CheckBox /template/ Border#NormalRectangle">
+      <Setter Property="Width" Value="22" />
+      <Setter Property="Height" Value="22" />
+      <Setter Property="CornerRadius" Value="5" />
+    </Style>
+    <Style Selector="CheckBox /template/ Viewbox">
+      <Setter Property="Width" Value="22" />
+      <Setter Property="Height" Value="22" />
+    </Style>
+    <Style Selector="Button.link">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Foreground" Value="{DynamicResource Constance.AccentColor}" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="TextBlock.TextDecorations" Value="Underline" />
+    </Style>
+    <Style Selector="Button.link:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Constance.AccentColor}" />
+    </Style>
+    <Style Selector="Button.link:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Opacity" Value="0.7" />
     </Style>
     <Style Selector="Separator">
       <Setter Property="Background" Value="{DynamicResource Constance.BorderColor}" />

@@ -178,10 +178,28 @@ internal static class Program
         Pump(500);
         WaitUntil(() => !shell.Installed.IsLoading, TimeSpan.FromSeconds(60), "installed list");
         Capture(window, Path.Combine(outDirectory, $"{prefix}-installed.png"));
+        CaptureScaled(window, Path.Combine(outDirectory, $"{prefix}-installed-closeup.png"), 2);
+
+        ModDatabase? database = shell.Installed.Database;
+        shell.Installed.Database = null;
+        shell.Installed.RefreshCommand.Execute(null);
+        Pump(500);
+        WaitUntil(() => !shell.Installed.IsLoading, TimeSpan.FromSeconds(60), "installed list refresh");
+        Console.WriteLine($"  update all enabled without updates: {shell.Installed.CanUpdateAll}");
+        Capture(window, Path.Combine(outDirectory, $"{prefix}-installed-no-updates.png"));
+        shell.Installed.Database = database;
 
         shell.CurrentSection = ShellSection.Settings;
         Pump(400);
         Capture(window, Path.Combine(outDirectory, $"{prefix}-settings.png"));
+
+        double originalHeight = window.Height;
+        window.Height = 1500;
+        WaitForLayout(window);
+        Pump(500);
+        window.UpdateLayout();
+        Capture(window, Path.Combine(outDirectory, $"{prefix}-settings-full.png"));
+        window.Height = originalHeight;
 
         Console.WriteLine($"Done: {outDirectory}");
     }
@@ -248,6 +266,17 @@ internal static class Program
         int width = Math.Max(1, (int)Math.Ceiling(window.Bounds.Width));
         int height = Math.Max(1, (int)Math.Ceiling(window.Bounds.Height));
         using var bitmap = new RenderTargetBitmap(new PixelSize(width, height));
+        bitmap.Render(window);
+        bitmap.Save(path, PngBitmapEncoderOptions.Default);
+        Console.WriteLine($"  captured {Path.GetFileName(path)} ({width}x{height})");
+    }
+
+    private static void CaptureScaled(Window window, string path, int scale)
+    {
+        Pump(400);
+        int width = Math.Max(1, (int)Math.Ceiling(window.Bounds.Width)) * scale;
+        int height = Math.Max(1, (int)Math.Ceiling(window.Bounds.Height)) * scale;
+        using var bitmap = new RenderTargetBitmap(new PixelSize(width, height), new Vector(96 * scale, 96 * scale));
         bitmap.Render(window);
         bitmap.Save(path, PngBitmapEncoderOptions.Default);
         Console.WriteLine($"  captured {Path.GetFileName(path)} ({width}x{height})");

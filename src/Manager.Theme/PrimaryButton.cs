@@ -82,18 +82,23 @@ public class PrimaryButton : Button
         IBrush? text = Resolve<IBrush>(app, ThemeKeys.TextColor);
         IBrush? onAccent = Resolve<IBrush>(app, ThemeKeys.OnAccentColor);
 
-        if (Active && IsEnabled)
+        solid.BorderThickness = new Thickness(1);
+        if (!IsEnabled)
+        {
+            solid.Background = Resolve<IBrush>(app, "ButtonBackgroundDisabled") ?? panel;
+            solid.BorderBrush = Resolve<IBrush>(app, "ButtonBorderBrushDisabled") ?? border;
+            Foreground = Resolve<IBrush>(app, "ButtonForegroundDisabled") ?? text;
+        }
+        else if (Active)
         {
             solid.Background = accent ?? panel;
             solid.BorderBrush = accent ?? border;
-            solid.BorderThickness = new Thickness(0);
             Foreground = onAccent ?? text;
         }
         else
         {
             solid.Background = panel;
             solid.BorderBrush = border;
-            solid.BorderThickness = new Thickness(1);
             Foreground = text;
         }
 

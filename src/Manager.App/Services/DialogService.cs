@@ -23,6 +23,8 @@ public interface IDialogService
     Task SetClipboardAsync(string text);
 
     void OpenUrl(string url);
+
+    void OpenFolder(string path);
 }
 
 public sealed class DialogService : IDialogService
@@ -194,6 +196,30 @@ public sealed class DialogService : IDialogService
         catch (Exception ex)
         {
             _notifications.ShowError("Could not open the link: " + ex.Message);
+        }
+    }
+
+    public void OpenFolder(string path)
+    {
+        try
+        {
+            Directory.CreateDirectory(path);
+            if (OperatingSystem.IsWindows())
+            {
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            }
+            else if (OperatingSystem.IsMacOS())
+            {
+                Process.Start("open", path);
+            }
+            else
+            {
+                Process.Start("xdg-open", path);
+            }
+        }
+        catch (Exception ex)
+        {
+            _notifications.ShowError("Could not open the folder: " + ex.Message);
         }
     }
 }

@@ -53,6 +53,9 @@ internal static class ConstanceFluentOverrides
     {
         var dict = new ResourceDictionary();
 
+        dict["ButtonPadding"] = new Thickness(16, 7);
+        dict["ControlCornerRadius"] = new CornerRadius(6);
+
         Set(dict, "ButtonBackground", Panel);
         Set(dict, "ButtonBackgroundPointerOver", PanelHover);
         Set(dict, "ButtonBackgroundPressed", PanelPressed);
@@ -105,22 +108,34 @@ internal static class ConstanceFluentOverrides
         SetColor(dict, "SystemAccentColorLight2", "#FDF4E8");
         SetColor(dict, "SystemAccentColorLight3", "#FEF9F0");
 
-        Set(dict, "CheckBoxBackgroundChecked", Accent);
-        Set(dict, "CheckBoxBackgroundCheckedPointerOver", AccentHover);
-        Set(dict, "CheckBoxBackgroundCheckedPressed", AccentPressed);
-        Set(dict, "CheckBoxBackgroundCheckedDisabled", Border);
-        Set(dict, "CheckBoxBorderBrushChecked", Accent);
-        Set(dict, "CheckBoxBorderBrushCheckedPointerOver", AccentHover);
-        Set(dict, "CheckBoxBorderBrushCheckedPressed", AccentPressed);
+        Set(dict, "CheckBoxCheckBackgroundFillUnchecked", Panel);
+        Set(dict, "CheckBoxCheckBackgroundFillUncheckedPointerOver", PanelHover);
+        Set(dict, "CheckBoxCheckBackgroundFillUncheckedPressed", PanelPressed);
+        Set(dict, "CheckBoxCheckBackgroundFillUncheckedDisabled", PanelDisabled);
+        Set(dict, "CheckBoxCheckBackgroundStrokeUnchecked", BorderHover);
+        Set(dict, "CheckBoxCheckBackgroundStrokeUncheckedPointerOver", Accent);
+        Set(dict, "CheckBoxCheckBackgroundStrokeUncheckedPressed", AccentPressed);
+        Set(dict, "CheckBoxCheckBackgroundStrokeUncheckedDisabled", BorderDisabled);
         Set(dict, "CheckBoxCheckBackgroundFillChecked", Accent);
         Set(dict, "CheckBoxCheckBackgroundFillCheckedPointerOver", AccentHover);
         Set(dict, "CheckBoxCheckBackgroundFillCheckedPressed", AccentPressed);
+        Set(dict, "CheckBoxCheckBackgroundFillCheckedDisabled", Border);
         Set(dict, "CheckBoxCheckBackgroundStrokeChecked", Accent);
         Set(dict, "CheckBoxCheckBackgroundStrokeCheckedPointerOver", AccentHover);
         Set(dict, "CheckBoxCheckBackgroundStrokeCheckedPressed", AccentPressed);
+        Set(dict, "CheckBoxCheckBackgroundStrokeCheckedDisabled", Border);
         Set(dict, "CheckBoxCheckGlyphForegroundChecked", OnAccent);
         Set(dict, "CheckBoxCheckGlyphForegroundCheckedPointerOver", OnAccent);
         Set(dict, "CheckBoxCheckGlyphForegroundCheckedPressed", OnAccent);
+        Set(dict, "CheckBoxCheckGlyphForegroundCheckedDisabled", BorderDisabled);
+        Set(dict, "CheckBoxForegroundUnchecked", Text);
+        Set(dict, "CheckBoxForegroundUncheckedPointerOver", Text);
+        Set(dict, "CheckBoxForegroundUncheckedPressed", Text);
+        Set(dict, "CheckBoxForegroundUncheckedDisabled", TextMuted);
+        Set(dict, "CheckBoxForegroundChecked", Text);
+        Set(dict, "CheckBoxForegroundCheckedPointerOver", Text);
+        Set(dict, "CheckBoxForegroundCheckedPressed", Text);
+        Set(dict, "CheckBoxForegroundCheckedDisabled", TextMuted);
 
         return dict;
     }

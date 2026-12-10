@@ -4,50 +4,134 @@
              xmlns:theme="clr-namespace:Manager.Theme;assembly=Manager.Theme"
              x:Class="Manager.App.Views.SettingsView"
              x:DataType="vm:SettingsViewModel">
+  <UserControl.Styles>
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="#14FFFFFF" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Constance.BorderColor}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="18,14,18,16" />
+    </Style>
+    <Style Selector="TextBlock.cardTitle">
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.hint">
+      <Setter Property="Opacity" Value="0.6" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.label">
+      <Setter Property="Opacity" Value="0.6" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+
   <ScrollViewer>
     <theme:ConstanceFrame Role="PanelFrame" Margin="12,8,12,12" Padding="22">
-      <StackPanel Spacing="12" MaxWidth="640" HorizontalAlignment="Left">
-        <TextBlock Classes="title" Text="Settings" FontSize="18" />
-
-        <TextBlock Text="Game folder" Margin="0,6,0,0" />
+      <StackPanel Spacing="14" MaxWidth="760" HorizontalAlignment="Left">
         <Grid ColumnDefinitions="*,Auto">
-          <TextBox Text="{Binding GamePath}" PlaceholderText="Path to the Constance install folder" />
-          <Button Grid.Column="1"
-                  Content="Browse..."
-                  Command="{Binding BrowseGamePathCommand}"
-                  Margin="8,0,0,0" />
+          <TextBlock Classes="title" Text="Settings" FontSize="18" VerticalAlignment="Center" />
+          <theme:PrimaryButton Grid.Column="1"
+                               Content="Save settings"
+                               Command="{Binding SaveCommand}"
+                               IsEnabled="{Binding !IsSaving}"
+                               Active="True" />
         </Grid>
 
-        <TextBlock Text="Mod database URL" Margin="0,6,0,0" />
-        <TextBox Text="{Binding DatabaseUrl}" />
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="cardTitle" Text="Game" />
+            <TextBlock Classes="hint" Text="Folder of your Constance install; mods are placed in its BepInEx folder." />
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBox Text="{Binding GamePath}" PlaceholderText="Path to the Constance install folder" />
+              <Button Grid.Column="1"
+                      Content="Browse..."
+                      Command="{Binding BrowseGamePathCommand}"
+                      Margin="8,0,0,0" />
+            </Grid>
+          </StackPanel>
+        </Border>
 
-        <TextBlock Text="Theme" Margin="0,6,0,0" />
-        <ComboBox ItemsSource="{Binding ThemeModeOptions}"
-                  SelectedItem="{Binding ThemeMode, Mode=TwoWay}"
-                  HorizontalAlignment="Left"
-                  Width="220" />
-        <TextBlock Text="Applies on restart." Opacity="0.6" FontSize="11" Margin="0,-6,0,0" />
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="cardTitle" Text="Mod index" />
+            <TextBlock Classes="hint" Text="Address of the database.json listing the available mods." />
+            <TextBox Text="{Binding DatabaseUrl}" />
+          </StackPanel>
+        </Border>
 
-        <theme:PrimaryButton Content="Save settings"
-                             Command="{Binding SaveCommand}"
-                             IsEnabled="{Binding !IsSaving}"
-                             Active="True"
-                             HorizontalAlignment="Left"
-                             Margin="0,8,0,0" />
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="cardTitle" Text="Appearance" />
+            <TextBlock Classes="hint" Text="Game uses the sprites and fonts read from your install; Fallback uses the built-in palette. Applies on restart." />
+            <ComboBox ItemsSource="{Binding ThemeModeOptions}"
+                      SelectedItem="{Binding ThemeMode, Mode=TwoWay}"
+                      HorizontalAlignment="Left"
+                      Width="220" />
+          </StackPanel>
+        </Border>
 
-        <Separator Margin="0,8" />
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="cardTitle" Text="Maintenance" />
+            <TextBlock Classes="hint" Text="Clears the downloaded index, mod packages, extracted theme and icon caches. They are rebuilt on next use." />
+            <Button Content="Clear caches" Command="{Binding ClearCachesCommand}" HorizontalAlignment="Left" />
+          </StackPanel>
+        </Border>
 
-        <Button Content="Clear caches"
-                Command="{Binding ClearCachesCommand}"
-                HorizontalAlignment="Left" />
+        <Border Classes="card">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="cardTitle" Text="About" />
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <TextBlock Classes="title" Text="{Binding AppName}" FontSize="16" VerticalAlignment="Center" />
+              <Border Background="{DynamicResource Constance.AccentColor}" CornerRadius="4" Padding="6,1" VerticalAlignment="Center">
+                <TextBlock Text="{Binding VersionNumber}" FontSize="11" Foreground="{DynamicResource Constance.OnAccentColor}" />
+              </Border>
+            </StackPanel>
+            <TextBlock Classes="hint" Text="Install, update and manage mods for Constance." />
 
-        <Separator Margin="0,8" />
+            <Separator Margin="0,2" />
 
-        <TextBlock Classes="title" Text="{Binding VersionText}" />
-        <TextBlock Text="Data folder" Opacity="0.6" FontSize="11" Margin="0,4,0,0" />
-        <TextBlock Text="{Binding DataDirectoryText}" TextWrapping="Wrap" FontSize="12" />
-        <TextBlock Text="Log file" Opacity="0.6" FontSize="11" Margin="0,4,0,0" />
-        <TextBlock Text="{Binding LogFilePath}" TextWrapping="Wrap" FontSize="12" />
+            <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
+              <TextBlock Classes="label" Text="Source code" />
+              <Button Grid.Column="1" Classes="link" Content="github.com/constance-modding/mod-manager"
+                      Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/constance-modding/mod-manager" />
+              <TextBlock Grid.Row="1" Classes="label" Text="Organization" />
+              <Button Grid.Row="1" Grid.Column="1" Classes="link" Content="github.com/constance-modding"
+                      Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/constance-modding" />
+              <TextBlock Grid.Row="2" Classes="label" Text="Author" />
+              <TextBlock Grid.Row="2" Grid.Column="1" Text="Sky / constance-modding" />
+              <TextBlock Grid.Row="3" Classes="label" Text="License" />
+              <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="MIT" VerticalAlignment="Center" />
+                <Button Classes="link" Content="View LICENSE"
+                        Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/constance-modding/mod-manager/blob/main/LICENSE" />
+              </StackPanel>
+              <TextBlock Grid.Row="4" Classes="label" Text="Support" />
+              <Button Grid.Row="4" Grid.Column="1" Classes="link" Content="Report an issue"
+                      Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/constance-modding/mod-manager/issues" />
+            </Grid>
+
+            <Separator Margin="0,2" />
+
+            <TextBlock Classes="label" Text="Credits" />
+            <TextBlock Text="Built with BepInEx, Avalonia, CommunityToolkit.Mvvm and AssetsTools.NET." TextWrapping="Wrap" />
+            <TextBlock Classes="hint" Text="Game visuals and Constance belong to their developers, used with permission, non-commercial." />
+
+            <Separator Margin="0,2" />
+
+            <Grid ColumnDefinitions="120,*,Auto" RowDefinitions="Auto,Auto" RowSpacing="8">
+              <TextBlock Classes="label" Text="Data folder" />
+              <TextBlock Grid.Column="1" Text="{Binding DataDirectoryText}" TextWrapping="Wrap" FontSize="12" VerticalAlignment="Center" />
+              <Button Grid.Column="2" Content="Open folder" Command="{Binding OpenDataFolderCommand}" Margin="12,0,0,0" />
+              <TextBlock Grid.Row="1" Classes="label" Text="Log file" />
+              <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding LogFilePath}" TextWrapping="Wrap" FontSize="12" VerticalAlignment="Center" />
+              <Button Grid.Row="1" Grid.Column="2" Content="Open folder" Command="{Binding OpenLogFolderCommand}" Margin="12,0,0,0" />
+            </Grid>
+          </StackPanel>
+        </Border>
       </StackPanel>
     </theme:ConstanceFrame>
   </ScrollViewer>

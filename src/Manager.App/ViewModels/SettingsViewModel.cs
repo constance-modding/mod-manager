@@ -47,6 +47,18 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private bool _isSaving;
 
+    public const string RepositoryUrl = "https://github.com/constance-modding/mod-manager";
+
+    public const string OrganizationUrl = "https://github.com/constance-modding";
+
+    public const string IssuesUrl = "https://github.com/constance-modding/mod-manager/issues";
+
+    public const string LicenseUrl = "https://github.com/constance-modding/mod-manager/blob/main/LICENSE";
+
+    public string AppName => "Constance Mod Manager";
+
+    public string VersionNumber => GetVersion();
+
     public string DataDirectoryText => _paths.DataDirectory;
 
     public string LogFilePath => Path.Combine(_paths.DataDirectory, "logs", "app.log");
@@ -114,6 +126,21 @@ public sealed partial class SettingsViewModel : ObservableObject
             IsSaving = false;
         }
     }
+
+    [RelayCommand]
+    private void OpenUrl(string? url)
+    {
+        if (!string.IsNullOrEmpty(url))
+        {
+            _dialogs.OpenUrl(url);
+        }
+    }
+
+    [RelayCommand]
+    private void OpenDataFolder() => _dialogs.OpenFolder(_paths.DataDirectory);
+
+    [RelayCommand]
+    private void OpenLogFolder() => _dialogs.OpenFolder(Path.GetDirectoryName(LogFilePath)!);
 
     [RelayCommand]
     private async Task BrowseGamePathAsync()

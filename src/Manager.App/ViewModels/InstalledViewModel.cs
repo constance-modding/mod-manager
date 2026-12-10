@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using Manager.App.Services;
 using Manager.Core;
@@ -13,14 +15,18 @@ public sealed partial class InstalledViewModel : ObservableObject
     private readonly IInstallService _installService;
     private readonly IDialogService _dialogs;
     private readonly NotificationService _notifications;
+    private readonly IconCache _iconCache;
+    private CancellationTokenSource? _iconCts;
     private readonly HashSet<string> _shownWarnings = new(StringComparer.Ordinal);
 
     public InstalledViewModel(
         IInstalledModScanner scanner,
         IInstallService installService,
         IDialogService dialogs,
-        NotificationService notifications)
+        NotificationService notifications,
+        IconCache iconCache)
     {
+        _iconCache = iconCache;
         _scanner = scanner;
         _installService = installService;
         _dialogs = dialogs;
@@ -37,6 +43,8 @@ public sealed partial class InstalledViewModel : ObservableObject
 
     public ModDatabase? Database { get; set; }
 
+    public bool DatabaseIsLocal { get; set; }
+
     [ObservableProperty]
     private bool _isLoading;
 
@@ -51,6 +59,8 @@ public sealed partial class InstalledViewModel : ObservableObject
     public bool HasLoadError => LoadError != null;
 
     partial void OnLoadErrorChanged(string? value) => OnPropertyChanged(nameof(HasLoadError));
+
+    partial void OnIsBusyChanged(bool value) => OnPropertyChanged(nameof(CanUpdateAll));
 
     public bool CanUpdateAll => !IsBusy && HasUpdates && GameDirectory != null && Database != null;
 
@@ -116,6 +126,7 @@ public sealed partial class InstalledViewModel : ObservableObject
             }
 
             NotifyUpdateState();
+            _ = LoadIconsAsync([.. Mods]);
         }
         catch (OperationCanceledException)
         {
@@ -127,6 +138,46 @@ public sealed partial class InstalledViewModel : ObservableObject
         finally
         {
             IsLoading = false;
+        }
+    }
+
+    private async Task LoadIconsAsync(IReadOnlyList<InstalledModItemViewModel> items)
+    {
+        _iconCts?.Cancel();
+        var cts = new CancellationTokenSource();
+        _iconCts = cts;
+        try
+        {
+            await Parallel.ForEachAsync(
+                items,
+                new ParallelOptions { CancellationToken = cts.Token, MaxDegreeOfParallelism = 4 },
+                async (item, token) =>
+                {
+                    string? databaseIcon = Database?.Mods
+                        .FirstOrDefault(m => string.Equals(m.Id, item.Id, StringComparison.Ordinal))?.Icon;
+                    Bitmap? icon = null;
+                    if (!string.IsNullOrWhiteSpace(databaseIcon))
+                    {
+                        icon = await _iconCache.LoadAsync(databaseIcon, token, DatabaseIsLocal);
+                    }
+
+                    icon ??= await _iconCache.LoadAsync(Path.Combine(item.InstallPath, "icon.png"), token, databaseIsLocal: true);
+                    if (icon != null)
+                    {
+                        Dispatcher.UIThread.Post(() => item.Icon = icon);
+                    }
+                });
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        finally
+        {
+            if (ReferenceEquals(_iconCts, cts))
+            {
+                _iconCts = null;
+                cts.Dispose();
+            }
         }
     }
 

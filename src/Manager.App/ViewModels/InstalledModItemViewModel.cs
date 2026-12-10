@@ -1,3 +1,4 @@
+using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Manager.Core;
@@ -31,6 +32,9 @@ public sealed partial class InstalledModItemViewModel : ObservableObject
     public bool IsRequired { get; init; }
 
     public string InstallPath => Mod.InstallPath;
+
+    [ObservableProperty]
+    private Bitmap? _icon;
 
     [ObservableProperty]
     private bool _isEnabled;

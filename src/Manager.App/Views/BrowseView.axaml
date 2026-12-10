@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Manager.App.ViewModels"
              xmlns:theme="clr-namespace:Manager.Theme;assembly=Manager.Theme"
+             xmlns:controls="using:Manager.App.Controls"
              x:Class="Manager.App.Views.BrowseView"
              x:DataType="vm:BrowseViewModel">
   <Grid ColumnDefinitions="360,*" Margin="12,8,12,12">
@@ -49,10 +50,7 @@
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:ModListItemViewModel">
               <Grid ColumnDefinitions="40,*,Auto" Margin="0,5">
-                <Image Source="{Binding Icon}"
-                       Width="32"
-                       Height="32"
-                       VerticalAlignment="Center" />
+                <controls:ModIcon Source="{Binding Icon}" />
                 <Grid Grid.Column="1" RowDefinitions="Auto,Auto" Margin="10,0,0,0" VerticalAlignment="Center">
                   <TextBlock Text="{Binding Name}"
                              FontWeight="SemiBold"
