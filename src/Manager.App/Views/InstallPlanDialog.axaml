@@ -1,0 +1,68 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Manager.App.ViewModels"
+        x:Class="Manager.App.Views.InstallPlanDialog"
+        x:DataType="vm:InstallPlanDialogViewModel"
+        Title="{Binding Title}"
+        Width="580"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource Constance.BackgroundColor}"
+        ShowInTaskbar="False">
+  <StackPanel Margin="24" Spacing="12">
+    <TextBlock Text="{Binding Title}" FontSize="17" FontWeight="Bold" TextWrapping="Wrap" />
+    <TextBlock Text="{Binding SummaryText}" Opacity="0.85" TextWrapping="Wrap" />
+
+    <Border Background="{DynamicResource Constance.PanelColor}"
+            CornerRadius="8"
+            Padding="14,10"
+            MaxHeight="260">
+      <ScrollViewer>
+        <ItemsControl ItemsSource="{Binding Operations}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:PlanOperationItemViewModel">
+              <Grid ColumnDefinitions="80,*,90,80" Margin="0,3">
+                <TextBlock Text="{Binding ActionText}" Opacity="0.65" FontSize="12" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" Text="{Binding Version}" Opacity="0.65" FontSize="12" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="3" Text="{Binding SizeText}" Opacity="0.65" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Right" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Border>
+
+    <ItemsControl ItemsSource="{Binding Warnings}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="x:String">
+          <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="12" Opacity="0.8" Margin="0,2" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <Border IsVisible="{Binding HasError}"
+            Background="#33E5484D"
+            CornerRadius="6"
+            Padding="10,8">
+      <TextBlock Text="{Binding Error}" TextWrapping="Wrap" FontSize="12" />
+    </Border>
+
+    <ProgressBar Height="4"
+                 IsVisible="{Binding IsInstalling}"
+                 Value="{Binding Value}"
+                 Maximum="100"
+                 IsIndeterminate="{Binding !HasFraction}" />
+    <TextBlock Text="{Binding ProgressText}" IsVisible="{Binding IsInstalling}" Opacity="0.8" FontSize="12" TextWrapping="Wrap" />
+    <TextBlock Text="{Binding ResultText}" IsVisible="{Binding HasResult}" TextWrapping="Wrap" FontSize="12" />
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,6,0,0">
+      <Button Content="Cancel" Command="{Binding CancelCommand}" />
+      <Button Content="Install"
+              Command="{Binding ConfirmCommand}"
+              IsEnabled="{Binding CanConfirm}"
+              IsVisible="{Binding !IsInstalling}"
+              Classes="accent" />
+    </StackPanel>
+  </StackPanel>
+</Window>

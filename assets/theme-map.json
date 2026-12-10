@@ -1,0 +1,77 @@
+{
+  "version": 2,
+  "roles": {
+    "WindowBackground": {
+      "name": "UI_Journal_Background",
+      "kind": "sprite",
+      "source": "textures-ui_assets_all.bundle",
+      "pathId": -4974935405958736933
+    },
+    "PanelFrame": {
+      "name": "spr_ui_Frame1_Border",
+      "kind": "sprite",
+      "source": "textures-ui_assets_all.bundle",
+      "pathId": -720314702866043513
+    },
+    "PanelBackdrop": {
+      "name": "spr_ui_Frame1_Backdrop",
+      "kind": "sprite",
+      "source": "textures-ui_assets_all.bundle",
+      "pathId": 1598315406631480711
+    },
+    "CardFrame": {
+      "name": "ui_unlockScreen_BG2",
+      "kind": "sprite",
+      "source": "textures-ui_assets_all.bundle",
+      "pathId": -8109491715322106971
+    },
+    "Dialog": {
+      "name": "spr_ui_ConfirmPanel_BG",
+      "kind": "sprite",
+      "source": "textures-ui_assets_all.bundle",
+      "pathId": 6733577485730426247
+    },
+    "ListRowSelected": {
+      "name": "ui_Journal_SelectorOutline",
+      "kind": "sprite",
+      "source": "textures-ui_assets_all.bundle",
+      "pathId": 186385593941591054
+    },
+    "ListRowNormal": {
+      "name": "ui_Journal_SelectorEmpty1",
+      "kind": "sprite",
+      "source": "textures-ui_assets_all.bundle",
+      "pathId": 3154760040150696974
+    },
+    "ButtonPrimaryHover": {
+      "name": "spr_MenuBrushStroke@continue_button_into_07",
+      "kind": "sprite",
+      "source": "textures-ui_assets_all.bundle",
+      "pathId": 5480749674319162277
+    },
+    "ButtonPrimaryPressed": {
+      "name": "spr_MenuBrushStroke@continue_button_into_07",
+      "kind": "sprite",
+      "source": "textures-ui_assets_all.bundle",
+      "pathId": 5480749674319162277
+    },
+    "Logo": {
+      "name": "Constance_Logo_bright",
+      "kind": "sprite",
+      "source": "textures-common_assets_all.bundle",
+      "pathId": -5750054531374912875
+    },
+    "TitleFont": {
+      "name": "NotoSans-Bold",
+      "kind": "font",
+      "source": "fonts-common_assets_all.bundle",
+      "pathId": 4315749371083764712
+    },
+    "BodyFont": {
+      "name": "NotoSans-Regular",
+      "kind": "font",
+      "source": "fonts-common_assets_all.bundle",
+      "pathId": -7200594060920997327
+    }
+  }
+}

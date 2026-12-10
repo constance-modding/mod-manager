@@ -1,0 +1,110 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: win-x64
+            os: windows-latest
+          - rid: linux-x64
+            os: ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: constance-modding/mod-db
+          path: ${{ runner.temp }}/mod-db
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+          global-json-file: global.json
+
+      - name: Check tag version
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          PROPS_VERSION=$(sed -n 's:.*<Version>\([^<]*\)</Version>.*:\1:p' Directory.Build.props | head -1)
+          if [ "$VERSION" != "$PROPS_VERSION" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match Directory.Build.props Version (${PROPS_VERSION})."
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Pack ModDb.Models
+        shell: bash
+        run: dotnet pack "${RUNNER_TEMP}/mod-db/src/ModDb.Models" -c Release -o "${RUNNER_TEMP}/localfeed"
+
+      - name: Add local feed
+        shell: bash
+        run: dotnet nuget add source "${RUNNER_TEMP}/localfeed" --name moddb-local
+
+      - name: Test
+        run: dotnet test ConstanceModManager.slnx -c Release --nologo
+
+      - name: Publish
+        shell: bash
+        run: >
+          dotnet publish src/Manager.App/Manager.App.csproj
+          -c Release
+          -r ${{ matrix.rid }}
+          --self-contained true
+          -p:Version=${{ env.VERSION }}
+          -p:PublishSingleFile=true
+          -p:EnableCompressionInSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:DebugType=None
+          -p:DebugSymbols=false
+          -o publish/${{ matrix.rid }}
+
+      - name: Archive (Windows)
+        if: matrix.rid == 'win-x64'
+        run: Compress-Archive -Path publish/win-x64/* -DestinationPath ConstanceModManager-${{ env.VERSION }}-win-x64.zip
+
+      - name: Archive (Linux)
+        if: matrix.rid == 'linux-x64'
+        shell: bash
+        run: tar -czf "ConstanceModManager-${{ env.VERSION }}-linux-x64.tar.gz" -C publish/linux-x64 .
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.rid }}
+          path: |
+            ConstanceModManager-${{ env.VERSION }}-win-x64.zip
+            ConstanceModManager-${{ env.VERSION }}-linux-x64.tar.gz
+          if-no-files-found: error
+
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+
+      - name: Upload release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          fail_on_unmatched_files: true
+          files: |
+            ConstanceModManager-${{ github.ref_name }}-win-x64.zip
+            ConstanceModManager-${{ github.ref_name }}-linux-x64.tar.gz

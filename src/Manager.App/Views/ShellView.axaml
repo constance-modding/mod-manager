@@ -1,0 +1,142 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Manager.App.ViewModels"
+             xmlns:ctrl="using:Manager.App.Controls"
+             xmlns:views="using:Manager.App.Views"
+             xmlns:theme="clr-namespace:Manager.Theme;assembly=Manager.Theme"
+             x:Class="Manager.App.Views.ShellView"
+             x:DataType="vm:ShellViewModel">
+  <Grid>
+    <views:SetupView DataContext="{Binding}" IsVisible="{Binding IsSetupRequired}" />
+
+    <Grid IsVisible="{Binding IsGameReady}" RowDefinitions="Auto,Auto,*">
+      <theme:ConstanceFrame Role="PanelFrame" Margin="12,12,12,0" Padding="16,10">
+        <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
+          <Image Source="{DynamicResource Constance.Logo}"
+                 Height="34"
+                 Stretch="Uniform"
+                 VerticalAlignment="Center"
+                 IsVisible="{Binding HasLogo}" />
+          <Grid Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+            <TextBlock Classes="title"
+                       Text="Constance Mod Manager"
+                       FontSize="19"
+                       IsVisible="{Binding !HasLogo}" />
+            <TextBlock Classes="title"
+                       Text="Mod Manager"
+                       FontSize="19"
+                       IsVisible="{Binding HasLogo}" />
+          </Grid>
+          <TextBlock Grid.Column="2"
+                     Text="{Binding GameStatusText}"
+                     ToolTip.Tip="{Binding GameVersionTip}"
+                     VerticalAlignment="Center"
+                     HorizontalAlignment="Right"
+                     Opacity="0.8"
+                     Margin="16,0,16,0"
+                     TextTrimming="CharacterEllipsis" />
+          <Button Grid.Column="3"
+                  Content="Open log"
+                  Command="{Binding OpenLogCommand}"
+                  IsEnabled="{Binding IsGameReady}" />
+          <theme:PrimaryButton Grid.Column="4"
+                               Content="{Binding LaunchButtonText}"
+                               Command="{Binding LaunchGameCommand}"
+                               IsEnabled="{Binding CanLaunch}"
+                               Active="True"
+                               Margin="8,0,0,0" />
+        </Grid>
+      </theme:ConstanceFrame>
+
+      <Grid Grid.Row="1" ColumnDefinitions="Auto,*" Margin="12,8,12,0">
+        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Top">
+          <theme:PrimaryButton Content="Browse"
+                               Command="{Binding NavigateToCommand}"
+                               CommandParameter="{x:Static vm:ShellSection.Browse}"
+                               Active="{Binding IsBrowseSelected}" />
+          <theme:PrimaryButton Content="Installed"
+                               Command="{Binding NavigateToCommand}"
+                               CommandParameter="{x:Static vm:ShellSection.Installed}"
+                               Active="{Binding IsInstalledSelected}" />
+          <theme:PrimaryButton Content="Settings"
+                               Command="{Binding NavigateToCommand}"
+                               CommandParameter="{x:Static vm:ShellSection.Settings}"
+                               Active="{Binding IsSettingsSelected}" />
+        </StackPanel>
+
+        <theme:ConstanceFrame Grid.Column="1"
+                              Role="CardFrame"
+                              IsVisible="{Binding NeedsCoreSetup}"
+                              Margin="16,0,0,0"
+                              Padding="14,8">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="BepInEx and ConstanceKit are required to run mods, and are not fully installed."
+                       VerticalAlignment="Center"
+                       TextWrapping="Wrap" />
+            <theme:PrimaryButton Grid.Column="1"
+                                 Content="{Binding CoreSetupButtonText}"
+                                 Command="{Binding InstallCoreCommand}"
+                                 Active="True"
+                                 Margin="12,0,0,0" />
+          </Grid>
+        </theme:ConstanceFrame>
+      </Grid>
+
+      <Grid Grid.Row="2" Margin="0,8,0,0">
+        <Border IsVisible="{Binding IsBrowseSelected}">
+          <views:BrowseView DataContext="{Binding Browse}" />
+        </Border>
+        <Border IsVisible="{Binding IsInstalledSelected}">
+          <views:InstalledView DataContext="{Binding Installed}" />
+        </Border>
+        <Border IsVisible="{Binding IsSettingsSelected}">
+          <views:SettingsView DataContext="{Binding Settings}" />
+        </Border>
+      </Grid>
+    </Grid>
+
+    <ItemsControl ItemsSource="{Binding Notifications.Items}"
+                  HorizontalAlignment="Right"
+                  VerticalAlignment="Bottom"
+                  Margin="16"
+                  ZIndex="10">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:NotificationItemViewModel">
+          <Border Margin="0,4"
+                  Padding="12,8"
+                  CornerRadius="8"
+                  Background="{DynamicResource Constance.PanelColor}"
+                  BorderBrush="{Binding Level, Converter={x:Static ctrl:NotificationLevelToBrushConverter.Instance}}"
+                  BorderThickness="1,0,0,0">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="{Binding Message}"
+                         TextWrapping="Wrap"
+                         MaxWidth="420"
+                         VerticalAlignment="Center" />
+              <Button Grid.Column="1"
+                      Content="&#x2715;"
+                      FontSize="10"
+                      Padding="6,2"
+                      Margin="10,0,0,0"
+                      VerticalAlignment="Top"
+                      Click="OnDismissNotificationClick" />
+            </Grid>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <Grid IsVisible="{Binding IsBusy}" Background="#77000000" ZIndex="20">
+      <theme:ConstanceFrame Role="CardFrame"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Padding="28,22"
+                            MinWidth="320">
+        <StackPanel>
+          <ProgressBar IsIndeterminate="True" Width="260" />
+          <TextBlock Text="{Binding BusyText}" HorizontalAlignment="Center" Margin="0,10,0,0" />
+        </StackPanel>
+      </theme:ConstanceFrame>
+    </Grid>
+  </Grid>
+</UserControl>

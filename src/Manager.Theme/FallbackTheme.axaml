@@ -1,0 +1,85 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:theme="clr-namespace:Manager.Theme"
+        x:Class="Manager.Theme.FallbackTheme">
+  <Styles.Resources>
+    <Color x:Key="Constance.Background">#100A13</Color>
+    <Color x:Key="Constance.Panel">#2B1C2D</Color>
+    <Color x:Key="Constance.Border">#605062</Color>
+    <Color x:Key="Constance.Accent">#F9E9D3</Color>
+    <Color x:Key="Constance.Text">#F3E9D3</Color>
+    <Color x:Key="Constance.OnAccent">#1A1020</Color>
+
+    <SolidColorBrush x:Key="Constance.BackgroundColor" Color="{StaticResource Constance.Background}" />
+    <SolidColorBrush x:Key="Constance.PanelColor" Color="{StaticResource Constance.Panel}" />
+    <SolidColorBrush x:Key="Constance.PaneColor" Color="{StaticResource Constance.Panel}" />
+    <SolidColorBrush x:Key="Constance.BorderColor" Color="{StaticResource Constance.Border}" />
+    <SolidColorBrush x:Key="Constance.AccentColor" Color="{StaticResource Constance.Accent}" />
+    <SolidColorBrush x:Key="Constance.TextColor" Color="{StaticResource Constance.Text}" />
+    <SolidColorBrush x:Key="Constance.OnAccentColor" Color="{StaticResource Constance.OnAccent}" />
+  </Styles.Resources>
+
+  <Style Selector="Window">
+    <Setter Property="Background" Value="{DynamicResource Constance.BackgroundColor}" />
+    <Setter Property="Foreground" Value="{DynamicResource Constance.TextColor}" />
+  </Style>
+
+  <Style Selector="Border.panel">
+    <Setter Property="Background" Value="{DynamicResource Constance.PanelColor}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Constance.BorderColor}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+  </Style>
+
+  <Style Selector="TextBlock.title">
+    <Setter Property="FontFamily" Value="{DynamicResource Constance.TitleFont}" />
+    <Setter Property="FontWeight" Value="{DynamicResource Constance.TitleFontWeight}" />
+  </Style>
+
+  <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Foreground" Value="{DynamicResource Constance.OnAccentColor}" />
+  </Style>
+
+  <Style Selector="ListBoxItem:selected">
+    <Setter Property="Foreground" Value="{DynamicResource Constance.OnAccentColor}" />
+  </Style>
+
+  <Style Selector="theme|ConstanceFrame">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="PART_PaletteFallback"
+                  Background="{DynamicResource Constance.PaneColor}"
+                  BorderBrush="{DynamicResource Constance.BorderColor}"
+                  BorderThickness="1"
+                  CornerRadius="10" />
+          <theme:NineSliceImage Name="PART_Image" IsVisible="False" />
+          <ContentPresenter Name="PART_Content"
+                            Content="{TemplateBinding Content}"
+                            Margin="{TemplateBinding Padding}" />
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+
+  <Style Selector="theme|PrimaryButton">
+    <Setter Property="Padding" Value="16,7" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="PART_Solid" CornerRadius="6" BorderThickness="1" />
+          <theme:NineSliceImage Name="PART_Stroke" IsVisible="False" />
+          <ContentPresenter Name="PART_Content"
+                            Content="{TemplateBinding Content}"
+                            Margin="{TemplateBinding Padding}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center" />
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+
+  <Style Selector="theme|PrimaryButton:disabled">
+    <Setter Property="Opacity" Value="0.55" />
+  </Style>
+</Styles>

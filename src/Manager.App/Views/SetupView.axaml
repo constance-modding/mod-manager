@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Manager.App.ViewModels"
+             xmlns:theme="clr-namespace:Manager.Theme;assembly=Manager.Theme"
+             x:Class="Manager.App.Views.SetupView"
+             x:DataType="vm:ShellViewModel">
+  <Grid>
+    <theme:ConstanceFrame Role="CardFrame"
+                          HorizontalAlignment="Center"
+                          VerticalAlignment="Center"
+                          Width="540"
+                          Padding="36,30">
+      <StackPanel Spacing="14">
+        <Image Source="{DynamicResource Constance.Logo}"
+               Height="64"
+               Stretch="Uniform"
+               HorizontalAlignment="Center"
+               IsVisible="{Binding HasLogo}" />
+        <TextBlock Classes="title"
+                   Text="Welcome to the Constance Mod Manager"
+                   FontSize="21"
+                   TextAlignment="Center"
+                   TextWrapping="Wrap" />
+        <TextBlock Text="{Binding SetupMessage}"
+                   TextWrapping="Wrap"
+                   TextAlignment="Center"
+                   Opacity="0.85" />
+        <theme:PrimaryButton Content="Find Constance automatically"
+                             Command="{Binding AutoDetectGameCommand}"
+                             HorizontalAlignment="Stretch"
+                             Active="True"
+                             Margin="0,8,0,0" />
+        <Button Content="Choose game folder..."
+                Command="{Binding ChooseGameFolderCommand}"
+                HorizontalAlignment="Stretch" />
+        <TextBlock Text="{Binding GameStatusText}"
+                   TextAlignment="Center"
+                   Opacity="0.6"
+                   FontSize="11"
+                   TextWrapping="Wrap"
+                   Margin="0,6,0,0" />
+      </StackPanel>
+    </theme:ConstanceFrame>
+  </Grid>
+</UserControl>

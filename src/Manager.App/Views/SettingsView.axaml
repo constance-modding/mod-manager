@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Manager.App.ViewModels"
+             xmlns:theme="clr-namespace:Manager.Theme;assembly=Manager.Theme"
+             x:Class="Manager.App.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+  <ScrollViewer>
+    <theme:ConstanceFrame Role="PanelFrame" Margin="12,8,12,12" Padding="22">
+      <StackPanel Spacing="12" MaxWidth="640" HorizontalAlignment="Left">
+        <TextBlock Classes="title" Text="Settings" FontSize="18" />
+
+        <TextBlock Text="Game folder" Margin="0,6,0,0" />
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBox Text="{Binding GamePath}" PlaceholderText="Path to the Constance install folder" />
+          <Button Grid.Column="1"
+                  Content="Browse..."
+                  Command="{Binding BrowseGamePathCommand}"
+                  Margin="8,0,0,0" />
+        </Grid>
+
+        <TextBlock Text="Mod database URL" Margin="0,6,0,0" />
+        <TextBox Text="{Binding DatabaseUrl}" />
+
+        <TextBlock Text="Theme" Margin="0,6,0,0" />
+        <ComboBox ItemsSource="{Binding ThemeModeOptions}"
+                  SelectedItem="{Binding ThemeMode, Mode=TwoWay}"
+                  HorizontalAlignment="Left"
+                  Width="220" />
+        <TextBlock Text="Applies on restart." Opacity="0.6" FontSize="11" Margin="0,-6,0,0" />
+
+        <theme:PrimaryButton Content="Save settings"
+                             Command="{Binding SaveCommand}"
+                             IsEnabled="{Binding !IsSaving}"
+                             Active="True"
+                             HorizontalAlignment="Left"
+                             Margin="0,8,0,0" />
+
+        <Separator Margin="0,8" />
+
+        <Button Content="Clear caches"
+                Command="{Binding ClearCachesCommand}"
+                HorizontalAlignment="Left" />
+
+        <Separator Margin="0,8" />
+
+        <TextBlock Classes="title" Text="{Binding VersionText}" />
+        <TextBlock Text="Data folder" Opacity="0.6" FontSize="11" Margin="0,4,0,0" />
+        <TextBlock Text="{Binding DataDirectoryText}" TextWrapping="Wrap" FontSize="12" />
+        <TextBlock Text="Log file" Opacity="0.6" FontSize="11" Margin="0,4,0,0" />
+        <TextBlock Text="{Binding LogFilePath}" TextWrapping="Wrap" FontSize="12" />
+      </StackPanel>
+    </theme:ConstanceFrame>
+  </ScrollViewer>
+</UserControl>

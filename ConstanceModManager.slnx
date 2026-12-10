@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="src/Manager.Core/Manager.Core.csproj" />
+  <Project Path="src/Manager.Theme/Manager.Theme.csproj" />
+  <Project Path="src/Manager.App/Manager.App.csproj" />
+  <Project Path="tools/ThemeProbe/ThemeProbe.csproj" />
+  <Project Path="tools/Screenshots/Screenshots.csproj" />
+  <Project Path="tests/Manager.Core.Tests/Manager.Core.Tests.csproj" />
+  <Project Path="tests/Manager.App.Tests/Manager.App.Tests.csproj" />
+</Solution>
