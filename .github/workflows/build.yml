@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: constance-modding/mod-db
-          path: ${{ runner.temp }}/mod-db
+          path: _deps/mod-db
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
@@ -33,7 +33,7 @@ jobs:
 
       - name: Pack ModDb.Models
         shell: bash
-        run: dotnet pack "${RUNNER_TEMP}/mod-db/src/ModDb.Models" -c Release -o "${RUNNER_TEMP}/localfeed"
+        run: dotnet pack "_deps/mod-db/src/ModDb.Models" -c Release -o "${RUNNER_TEMP}/localfeed"
 
       - name: Add local feed
         shell: bash

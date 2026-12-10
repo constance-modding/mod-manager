@@ -7,3 +7,4 @@ obj/
 # Extracted game assets (copyrighted) must never be committed;
 # they only ever live in the app data cache directory.
 *.tpk
+_deps/
