@@ -221,6 +221,10 @@ public sealed class ModMetaClient : IModMetaClient
         return host.Contains('.') && Uri.CheckHostName(host) == UriHostNameType.Dns && !host.StartsWith('.') && !host.EndsWith('.');
     }
 
+    // On Unix, "/path" parses as an absolute file:// URI, so only http(s) counts as already absolute.
+    private static bool IsHttpUrl(string value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out Uri? uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+
     private static ModMetaIndex ResolveRelativeUrls(ModMetaIndex index, string url)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? baseUri))
@@ -229,7 +233,7 @@ public sealed class ModMetaClient : IModMetaClient
         }
 
         string Resolve(string value) =>
-            string.IsNullOrWhiteSpace(value) || Uri.TryCreate(value, UriKind.Absolute, out _)
+            string.IsNullOrWhiteSpace(value) || IsHttpUrl(value)
                 ? value
                 : Uri.TryCreate(baseUri, value, out Uri? resolved) ? resolved.AbsoluteUri : value;
 
