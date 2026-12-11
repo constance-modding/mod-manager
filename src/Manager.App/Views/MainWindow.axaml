@@ -3,6 +3,7 @@
         xmlns:views="using:Manager.App.Views"
         x:Class="Manager.App.Views.MainWindow"
         Title="Constance Mod Manager"
+        Icon="/Assets/app.ico"
         Width="1280"
         Height="800"
         MinWidth="980"

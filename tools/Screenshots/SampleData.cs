@@ -93,7 +93,7 @@ internal static class SampleData
                     Version("0.9.0", 2, 90_112, ">=1.0.0", new { bepinex = "^5.4.21" }, "2026-10-02T15:10:00Z")),
                 Mod("net.itsthesky.ConstanceDifficultyTweaker", "Difficulty Tweaker", "itsthesky",
                     "Tune enemy damage, health and spawn rates without touching the game files.",
-                    "constance-modding/ConstanceDifficultyTweaker", iconUris[2], ["gameplay", "difficulty"],
+                    "constance-modding/DifficultyTweaker", iconUris[2], ["gameplay", "difficulty"],
                     required: false, downloads: 12_754,
                     Version("1.3.0", 3, 55_296, ">=1.0.0", Deps("constance-modding.constancekit", "^1.0.0"), "2026-12-01T18:45:00Z"),
                     Version("1.2.0", 4, 52_736, ">=1.0.0", Deps("constance-modding.constancekit", "^1.0.0"), "2026-11-05T11:20:00Z"),
