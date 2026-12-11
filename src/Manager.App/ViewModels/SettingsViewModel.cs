@@ -46,6 +46,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     private string _databaseUrl = ModIndexClient.DefaultDatabaseUrl;
 
     [ObservableProperty]
+    private string? _metaUrl = ModMetaClient.DefaultMetaUrl;
+
+    [ObservableProperty]
     private ThemeMode _themeMode = ThemeMode.Game;
 
     [ObservableProperty]
@@ -75,6 +78,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         GamePath = settings.GamePath;
         DatabaseUrl = settings.DatabaseUrl;
+        MetaUrl = settings.MetaUrl;
         ThemeMode = uiSettings.ThemeMode;
     }
 
@@ -97,6 +101,8 @@ public sealed partial class SettingsViewModel : ObservableObject
             ? ModIndexClient.DefaultDatabaseUrl
             : DatabaseUrl.Trim();
 
+        string metaUrl = ModMetaClient.NormalizeUrl(MetaUrl ?? string.Empty);
+
         IsSaving = true;
         try
         {
@@ -104,11 +110,12 @@ public sealed partial class SettingsViewModel : ObservableObject
             bool wasLocal = IsLocalDatabase(current.DatabaseUrl);
             bool isLocal = IsLocalDatabase(databaseUrl);
 
-            var updated = current with { GamePath = gamePath, DatabaseUrl = databaseUrl };
+            var updated = current with { GamePath = gamePath, DatabaseUrl = databaseUrl, MetaUrl = metaUrl };
             await _settingsStore.SaveAsync(updated);
             await _uiSettingsStore.SaveAsync(new UiSettings { ThemeMode = ThemeMode });
             GamePath = gamePath;
             DatabaseUrl = databaseUrl;
+            MetaUrl = metaUrl;
 
             _notifications.ShowSuccess("Settings saved.");
             if (wasLocal != isLocal)

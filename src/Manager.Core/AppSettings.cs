@@ -6,5 +6,7 @@ public sealed record AppSettings
 
     public string DatabaseUrl { get; init; } = ModIndexClient.DefaultDatabaseUrl;
 
+    public string? MetaUrl { get; init; } = ModMetaClient.DefaultMetaUrl;
+
     public DateTimeOffset? LastIndexCheckUtc { get; init; }
 }

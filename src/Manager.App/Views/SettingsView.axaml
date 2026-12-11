@@ -62,6 +62,8 @@
             <TextBlock Classes="cardTitle" Text="Mod index" />
             <TextBlock Classes="hint" Text="Address of the database.json listing the available mods." />
             <TextBox Text="{Binding DatabaseUrl}" />
+            <TextBlock Classes="hint" Text="Address of the community meta.json (descriptions, screenshots, ratings). Defaults to the Constance mod hub; leave empty to disable." />
+            <TextBox Text="{Binding MetaUrl}" PlaceholderText="https://..." />
           </StackPanel>
         </Border>
 

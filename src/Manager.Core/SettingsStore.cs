@@ -50,6 +50,11 @@ public sealed class SettingsStore : ISettingsStore
                 settings = settings with { DatabaseUrl = ModIndexClient.DefaultDatabaseUrl };
             }
 
+            if (settings.MetaUrl is null)
+            {
+                settings = settings with { MetaUrl = ModMetaClient.DefaultMetaUrl };
+            }
+
             return settings;
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
@@ -63,6 +68,11 @@ public sealed class SettingsStore : ISettingsStore
     {
         ArgumentNullException.ThrowIfNull(settings);
         Directory.CreateDirectory(_paths.DataDirectory);
+        if (string.Equals(settings.MetaUrl, ModMetaClient.DefaultMetaUrl, StringComparison.Ordinal))
+        {
+            settings = settings with { MetaUrl = null };
+        }
+
         string json = JsonSerializer.Serialize(settings, SerializerOptions);
         string tempPath = _paths.SettingsFilePath + ".tmp";
         await File.WriteAllTextAsync(tempPath, json, cancellationToken).ConfigureAwait(false);

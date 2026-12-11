@@ -62,13 +62,15 @@ internal sealed class FakeDialogs : IDialogService
     public Task<bool> ShowProgressAsync(string title, Func<IProgress<ModOperationProgress>, CancellationToken, Task<bool>> operation) =>
         operation(new Progress<ModOperationProgress>(), CancellationToken.None);
 
+    public List<string> OpenedUrls { get; } = [];
+
+    public Task ShowImageAsync(ImageViewerViewModel viewModel) => Task.CompletedTask;
+
     public Task<string?> PickFolderAsync() => Task.FromResult(PickedFolder);
 
     public Task SetClipboardAsync(string text) => Task.CompletedTask;
 
-    public void OpenUrl(string url)
-    {
-    }
+    public void OpenUrl(string url) => OpenedUrls.Add(url);
 
     public void OpenFolder(string path)
     {

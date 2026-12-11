@@ -18,6 +18,8 @@ public interface IDialogService
 
     Task<bool> ShowProgressAsync(string title, Func<IProgress<ModOperationProgress>, CancellationToken, Task<bool>> operation);
 
+    Task ShowImageAsync(ImageViewerViewModel viewModel);
+
     Task<string?> PickFolderAsync();
 
     Task SetClipboardAsync(string text);
@@ -128,6 +130,19 @@ public sealed class DialogService : IDialogService
         window.Close();
         await dialogTask;
         return success;
+    }
+
+    public async Task ShowImageAsync(ImageViewerViewModel viewModel)
+    {
+        Window? owner = Owner;
+        if (owner == null)
+        {
+            return;
+        }
+
+        var window = new ImageViewerDialog { DataContext = viewModel };
+        viewModel.CloseRequested += (_, _) => window.Close();
+        await window.ShowDialog(owner);
     }
 
     public async Task<string?> PickFolderAsync()

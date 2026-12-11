@@ -48,6 +48,41 @@ public class SettingsStoreTests : IDisposable
         Assert.Equal(ModIndexClient.DefaultDatabaseUrl, settings.DatabaseUrl);
     }
 
+    [Fact]
+    public void MetaUrlDefaultsWhenMissingOrNull()
+    {
+        Assert.Equal(ModMetaClient.DefaultMetaUrl, new SettingsStore(NewPaths()).Load().MetaUrl);
+
+        AppPaths paths = NewPaths();
+        Directory.CreateDirectory(paths.DataDirectory);
+        File.WriteAllText(paths.SettingsFilePath, "{ \"MetaUrl\": null }");
+
+        Assert.Equal(ModMetaClient.DefaultMetaUrl, new SettingsStore(paths).Load().MetaUrl);
+    }
+
+    [Fact]
+    public async Task DefaultMetaUrlIsPersistedAsNull()
+    {
+        AppPaths paths = NewPaths();
+        SettingsStore store = new(paths);
+
+        await store.SaveAsync(new AppSettings { MetaUrl = ModMetaClient.DefaultMetaUrl });
+
+        Assert.DoesNotContain("constance.itsthesky.net/api", File.ReadAllText(paths.SettingsFilePath));
+        Assert.Equal(ModMetaClient.DefaultMetaUrl, store.Load().MetaUrl);
+    }
+
+    [Fact]
+    public async Task EmptyMetaUrlMeansDisabledAndIsPreserved()
+    {
+        AppPaths paths = NewPaths();
+        SettingsStore store = new(paths);
+
+        await store.SaveAsync(new AppSettings { MetaUrl = string.Empty });
+
+        Assert.Equal(string.Empty, store.Load().MetaUrl);
+    }
+
     private AppPaths NewPaths() =>
         new(System.IO.Path.Combine(_temp.Path, "data-" + Guid.NewGuid().ToString("N")));
 }

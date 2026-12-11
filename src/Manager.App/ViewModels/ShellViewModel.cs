@@ -162,7 +162,11 @@ public sealed partial class ShellViewModel : ObservableObject
         await DetectGameAsync(settings.GamePath);
     }
 
-    public Task LoadDatabaseAsync(string databaseUrl) => Browse.LoadDatabaseAsync(databaseUrl);
+    public async Task LoadDatabaseAsync(string databaseUrl, string? metaUrl = null)
+    {
+        await Browse.LoadDatabaseAsync(databaseUrl);
+        _ = Browse.LoadMetaAsync(metaUrl);
+    }
 
     [RelayCommand]
     private void NavigateTo(ShellSection section) => CurrentSection = section;
@@ -560,7 +564,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private async Task OnSettingsSaved(AppSettings settings)
     {
         await DetectGameAsync(settings.GamePath);
-        await LoadDatabaseAsync(settings.DatabaseUrl);
+        await LoadDatabaseAsync(settings.DatabaseUrl, settings.MetaUrl);
     }
 
     private async Task UpdateCoreStateAsync()

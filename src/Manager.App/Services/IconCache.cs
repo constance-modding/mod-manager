@@ -10,6 +10,7 @@ namespace Manager.App.Services;
 public sealed class IconCache
 {
     private const long MaxIconBytes = 4 * 1024 * 1024;
+    private const long MaxImageBytes = 16 * 1024 * 1024;
     private const int IconDecodeWidth = 64;
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(15);
 
@@ -24,7 +25,7 @@ public sealed class IconCache
         _cacheDirectory = Path.Combine(paths.DataDirectory, "icons");
     }
 
-    public async Task<Bitmap?> LoadAsync(string? urlOrPath, CancellationToken cancellationToken = default, bool databaseIsLocal = false)
+    public async Task<Bitmap?> LoadAsync(string? urlOrPath, CancellationToken cancellationToken = default, bool databaseIsLocal = false, int? decodeWidth = IconDecodeWidth)
     {
         if (string.IsNullOrWhiteSpace(urlOrPath))
         {
@@ -33,7 +34,7 @@ public sealed class IconCache
 
         try
         {
-            byte[] bytes = await GetBytesAsync(urlOrPath.Trim(), cancellationToken, databaseIsLocal);
+            byte[] bytes = await GetBytesAsync(urlOrPath.Trim(), cancellationToken, databaseIsLocal, decodeWidth is null or > IconDecodeWidth ? MaxImageBytes : MaxIconBytes);
             if (bytes.Length == 0)
             {
                 return null;
@@ -42,7 +43,9 @@ public sealed class IconCache
             return await Task.Run(() =>
             {
                 using var stream = new MemoryStream(bytes);
-                return Bitmap.DecodeToWidth(stream, IconDecodeWidth, BitmapInterpolationMode.MediumQuality);
+                return decodeWidth is int width
+                    ? Bitmap.DecodeToWidth(stream, width, BitmapInterpolationMode.MediumQuality)
+                    : new Bitmap(stream);
             }, cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -51,7 +54,7 @@ public sealed class IconCache
         }
     }
 
-    private async Task<byte[]> GetBytesAsync(string urlOrPath, CancellationToken cancellationToken, bool databaseIsLocal)
+    private async Task<byte[]> GetBytesAsync(string urlOrPath, CancellationToken cancellationToken, bool databaseIsLocal, long maxBytes)
     {
         string? localPath = ResolveLocalPath(urlOrPath, databaseIsLocal);
         if (localPath != null)
@@ -87,7 +90,7 @@ public sealed class IconCache
             return [];
         }
 
-        byte[] bytes = await ReadWithCapAsync(response, linked.Token);
+        byte[] bytes = await ReadWithCapAsync(response, maxBytes, linked.Token);
         if (bytes.Length == 0)
         {
             return bytes;
@@ -133,7 +136,7 @@ public sealed class IconCache
         return Convert.ToHexString(hash) + extension;
     }
 
-    private static async Task<byte[]> ReadWithCapAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    private static async Task<byte[]> ReadWithCapAsync(HttpResponseMessage response, long maxBytes, CancellationToken cancellationToken)
     {
         using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
         using var buffer = new MemoryStream();
@@ -141,7 +144,7 @@ public sealed class IconCache
         int read;
         while ((read = await stream.ReadAsync(chunk, cancellationToken)) > 0)
         {
-            if (buffer.Length + read > MaxIconBytes)
+            if (buffer.Length + read > maxBytes)
             {
                 return [];
             }

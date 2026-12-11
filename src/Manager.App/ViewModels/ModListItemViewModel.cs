@@ -9,6 +9,7 @@ public sealed partial class ModListItemViewModel : ObservableObject
     private Bitmap? _icon;
     private bool _isInstalled;
     private bool _hasUpdate;
+    private ModRating? _rating;
 
     public ModListItemViewModel(DatabaseMod mod)
     {
@@ -28,6 +29,27 @@ public sealed partial class ModListItemViewModel : ObservableObject
     public string DownloadsText => $"{Mod.Downloads:N0} downloads";
 
     public string? IconUrl => Mod.Icon;
+
+    public bool HasRating => Rating is { Count: > 0 };
+
+    public string RatingText => Rating is { Count: > 0 } rating ? RatingFormat.Format(rating) : string.Empty;
+
+    public ModRating? Rating
+    {
+        get => _rating;
+        set
+        {
+            if (Equals(_rating, value))
+            {
+                return;
+            }
+
+            _rating = value;
+            OnPropertyChanged(nameof(Rating));
+            OnPropertyChanged(nameof(HasRating));
+            OnPropertyChanged(nameof(RatingText));
+        }
+    }
 
     public bool HasBadge => BadgeText.Length > 0;
 

@@ -55,11 +55,16 @@
                   <TextBlock Text="{Binding Name}"
                              FontWeight="SemiBold"
                              TextTrimming="CharacterEllipsis" />
-                  <TextBlock Grid.Row="1"
-                             Text="{Binding Author}"
-                             Opacity="0.65"
-                             FontSize="11"
-                             TextTrimming="CharacterEllipsis" />
+                  <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="{Binding Author}"
+                               Opacity="0.65"
+                               FontSize="11"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding RatingText}"
+                               IsVisible="{Binding HasRating}"
+                               Opacity="0.85"
+                               FontSize="11" />
+                  </StackPanel>
                 </Grid>
                 <Border Grid.Column="2"
                         HorizontalAlignment="Right"
@@ -94,6 +99,12 @@
 
         <ScrollViewer Grid.Row="0" Grid.RowSpan="2" IsVisible="{Binding HasDetail}">
           <StackPanel Spacing="10">
+            <Border IsVisible="{Binding Detail.HasBanner}"
+                    CornerRadius="6"
+                    ClipToBounds="True"
+                    Height="150">
+              <Image Source="{Binding Detail.Banner}" Stretch="UniformToFill" />
+            </Border>
             <Grid ColumnDefinitions="*,Auto">
               <TextBlock Classes="title"
                          Text="{Binding Detail.Name}"
@@ -115,7 +126,41 @@
                          FontSize="11"
                          VerticalAlignment="Center" />
             </Grid>
+            <TextBlock Text="{Binding Detail.Summary}"
+                       IsVisible="{Binding Detail.HasSummary}"
+                       TextWrapping="Wrap"
+                       FontWeight="SemiBold" />
+            <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding Detail.HasPage}">
+              <TextBlock Text="{Binding Detail.RatingText}"
+                         IsVisible="{Binding Detail.HasRating}"
+                         VerticalAlignment="Center" />
+              <Button Content="View on website" Command="{Binding Detail.OpenWebsiteCommand}" Padding="10,4" FontSize="12" />
+              <Button Content="Comment / rate" Command="{Binding Detail.OpenCommentsCommand}" Padding="10,4" FontSize="12" />
+            </StackPanel>
             <TextBlock Text="{Binding Detail.Description}" TextWrapping="Wrap" Opacity="0.9" />
+            <ScrollViewer IsVisible="{Binding Detail.HasScreenshots}"
+                          HorizontalScrollBarVisibility="Auto"
+                          VerticalScrollBarVisibility="Disabled">
+              <ItemsControl ItemsSource="{Binding Detail.Screenshots}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="8" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ScreenshotItemViewModel">
+                    <Button Padding="0"
+                            Cursor="Hand"
+                            Command="{Binding $parent[ScrollViewer].((vm:BrowseViewModel)DataContext).Detail.OpenScreenshotCommand}"
+                            CommandParameter="{Binding}">
+                      <Border Width="200" Height="112" CornerRadius="4" ClipToBounds="True">
+                        <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+                      </Border>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
             <TextBlock Text="{Binding Detail.TagsText}"
                        IsVisible="{Binding Detail.HasTags}"
                        Opacity="0.65"
@@ -150,7 +195,7 @@
 
             <Separator Margin="0,4" />
 
-            <TextBlock Classes="title" Text="README" />
+            <TextBlock Classes="title" Text="{Binding Detail.DescriptionTitle}" />
             <ProgressBar IsIndeterminate="True"
                          IsVisible="{Binding Detail.IsReadmeLoading}"
                          Height="3" />

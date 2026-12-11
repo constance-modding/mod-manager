@@ -33,7 +33,7 @@ internal static class Program
 
     private const string Usage =
         "Usage: Screenshots --out <directory> [--theme fallback|game] [--profile setup|configured|live] " +
-        "[--game <path>] [--database-url <url>]";
+        "[--game <path>] [--database-url <url>] [--meta-url <url>]";
 
     private static void Run(string[] args)
     {
@@ -73,6 +73,7 @@ internal static class Program
         string? databaseUrlArg = GetArg(args, "--database-url", null);
         string databaseUrl;
         bool needsSampleDatabase;
+        string? metaUrlArg = GetArg(args, "--meta-url", null);
 
         if (profile == "live")
         {
@@ -111,6 +112,8 @@ internal static class Program
             ];
         }
 
+        string? metaUrl = metaUrlArg ?? (profile == "live" ? ModMetaClient.DefaultMetaUrl : SampleMetaUrl(workDirectory));
+
         File.WriteAllText(Path.Combine(dataDirectory, "ui-settings.json"),
             $$"""{ "themeMode": "{{(theme == "game" ? "Game" : "Fallback")}}" }""");
 
@@ -133,6 +136,7 @@ internal static class Program
         {
             GamePath = gameDirectory,
             DatabaseUrl = databaseUrl,
+            MetaUrl = metaUrl,
         }).GetAwaiter().GetResult();
 
         AppBuilder builder = AppBuilder.Configure(() => new App(provider))
@@ -145,6 +149,11 @@ internal static class Program
         if (needsSampleDatabase)
         {
             SampleData.CreateSampleDatabase(workDirectory);
+        }
+
+        if (metaUrlArg == null && profile != "live")
+        {
+            SampleData.CreateSampleMeta(workDirectory);
         }
 
         WaitUntil(() => app.StartupCompleted.IsCompleted, TimeSpan.FromSeconds(240), "startup");
@@ -178,9 +187,29 @@ internal static class Program
 
         Capture(window, Path.Combine(outDirectory, $"{prefix}-browse.png"));
 
+        WaitUntil(() => shell.Browse.Meta != null, TimeSpan.FromSeconds(30), "meta index");
+        Pump(300);
+        Capture(window, Path.Combine(outDirectory, $"{prefix}-browse-rated.png"));
+
         SelectModForDetail(shell);
         WaitUntil(() => shell.Browse.Detail is { IsReadmeLoading: false }, TimeSpan.FromSeconds(30), "mod detail");
+        WaitUntil(() => shell.Browse.Detail is { Banner: not null } d && d.Screenshots.All(s => s.Thumbnail != null || d.Screenshots.Count == 0), TimeSpan.FromSeconds(15), "meta images");
+        Pump(300);
         Capture(window, Path.Combine(outDirectory, $"{prefix}-browse-detail.png"));
+
+        if (shell.Browse.Detail is { Screenshots.Count: > 0 } withShots)
+        {
+            var viewer = new ImageViewerViewModel(withShots.Name, withShots.Screenshots[0].Image.Caption)
+            {
+                Image = withShots.Screenshots[0].Thumbnail,
+                IsLoading = false,
+            };
+            var viewerDialog = new ImageViewerDialog { DataContext = viewer };
+            viewerDialog.Show();
+            PumpDialog(viewerDialog);
+            Capture(viewerDialog, Path.Combine(outDirectory, $"{prefix}-image-viewer.png"));
+            viewerDialog.Close();
+        }
 
         CaptureInstallPlan(provider, shell, gameDirectory!, Path.Combine(outDirectory, $"{prefix}-install-plan.png"));
 
@@ -349,6 +378,9 @@ internal static class Program
             Console.Error.WriteLine($"Warning: timed out waiting for {what}.");
         }
     }
+
+    private static string SampleMetaUrl(string workDirectory) =>
+        "file:///" + Path.Combine(workDirectory, "meta.json").Replace('\\', '/');
 
     private static string SampleDatabaseUrl(string workDirectory) =>
         "file:///" + Path.Combine(workDirectory, "database.json").Replace('\\', '/');

@@ -14,6 +14,7 @@ public sealed partial class BrowseViewModel : ObservableObject
     private const int SearchDebounceMilliseconds = 200;
 
     private readonly IModIndexClient _indexClient;
+    private readonly IModMetaClient _metaClient;
     private readonly IInstalledModScanner _scanner;
     private readonly IDependencyResolver _resolver;
     private readonly IInstallService _installService;
@@ -38,6 +39,7 @@ public sealed partial class BrowseViewModel : ObservableObject
 
     public BrowseViewModel(
         IModIndexClient indexClient,
+        IModMetaClient metaClient,
         IInstalledModScanner scanner,
         IDependencyResolver resolver,
         IInstallService installService,
@@ -48,6 +50,7 @@ public sealed partial class BrowseViewModel : ObservableObject
         NotificationService notifications)
     {
         _indexClient = indexClient;
+        _metaClient = metaClient;
         _scanner = scanner;
         _resolver = resolver;
         _installService = installService;
@@ -166,6 +169,39 @@ public sealed partial class BrowseViewModel : ObservableObject
             IsLoading = false;
         }
     }
+
+    public ModMetaIndex? Meta { get; private set; }
+
+    public async Task LoadMetaAsync(string? metaUrl, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            Meta = await _metaClient.LoadAsync(metaUrl, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        Dispatcher.UIThread.Post(ApplyMeta);
+    }
+
+    private void ApplyMeta()
+    {
+        foreach (ModListItemViewModel item in _itemById.Values)
+        {
+            item.Rating = FindMeta(item.Id)?.Rating;
+        }
+
+        if (Detail is { } detail)
+        {
+            detail.ApplyMeta(FindMeta(detail.Mod.Id), _metaClient.IsLocal);
+            _ = detail.LoadImagesAsync();
+        }
+    }
+
+    private ModMeta? FindMeta(string modId) =>
+        Meta?.Mods.TryGetValue(modId, out ModMeta? meta) == true ? meta : null;
 
     public async Task RefreshInstallStateAsync(CancellationToken cancellationToken = default)
     {
@@ -385,7 +421,7 @@ public sealed partial class BrowseViewModel : ObservableObject
         {
             if (!_itemById.TryGetValue(mod.Id, out ModListItemViewModel? item))
             {
-                item = new ModListItemViewModel(mod);
+                item = new ModListItemViewModel(mod) { Rating = FindMeta(mod.Id)?.Rating };
                 _itemById[mod.Id] = item;
             }
 
@@ -454,8 +490,11 @@ public sealed partial class BrowseViewModel : ObservableObject
             return;
         }
 
-        var detail = new ModDetailViewModel(item.Mod, _readmeService);
+        Detail?.CancelImages();
+        var detail = new ModDetailViewModel(
+            item.Mod, _readmeService, FindMeta(item.Id), _metaClient.IsLocal, _iconCache, _dialogs);
         Detail = detail;
+        _ = detail.LoadImagesAsync();
         OnPropertyChanged(nameof(HasDetail));
         try
         {

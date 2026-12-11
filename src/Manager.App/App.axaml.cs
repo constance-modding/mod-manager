@@ -83,7 +83,7 @@ public partial class App : Application
         try
         {
             AppSettings settings = await Task.Run(() => _services.GetRequiredService<ISettingsStore>().Load());
-            await shell.LoadDatabaseAsync(settings.DatabaseUrl);
+            await shell.LoadDatabaseAsync(settings.DatabaseUrl, settings.MetaUrl);
         }
         catch (Exception ex)
         {

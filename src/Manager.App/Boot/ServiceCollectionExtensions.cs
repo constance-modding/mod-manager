@@ -28,6 +28,7 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton(_ => CreateHttpClient());
         services.AddSingleton<IModIndexClient, ModIndexClient>();
+        services.AddSingleton<IModMetaClient, ModMetaClient>();
         services.AddSingleton<IBepInExInstaller>(sp => new BepInExInstaller(
             sp.GetRequiredService<HttpClient>(),
             sp.GetRequiredService<IAppPaths>(),

@@ -47,6 +47,54 @@ internal static class SampleData
         return root;
     }
 
+    public static string CreateSampleMeta(string workDirectory)
+    {
+        string imagesDirectory = Path.Combine(workDirectory, "meta-images");
+        Directory.CreateDirectory(imagesDirectory);
+        string Uri(string name) => "file:///" + Path.Combine(imagesDirectory, name).Replace('\\', '/');
+
+        CreateIconPng(Path.Combine(imagesDirectory, "banner.png"), 1100, 300, 0x5B, 0x5C, 0xD6);
+        (string Name, byte R, byte G, byte B)[] shots =
+        [
+            ("shot1.png", 0xE5, 0x48, 0x4D),
+            ("shot2.png", 0x46, 0xA7, 0x58),
+            ("shot3.png", 0xD6, 0xA7, 0x46),
+        ];
+        foreach ((string name, byte r, byte g, byte b) in shots)
+        {
+            CreateIconPng(Path.Combine(imagesDirectory, name), 1280, 720, r, g, b);
+        }
+
+        var meta = new Dictionary<string, object>
+        {
+            ["net.itsthesky.ConstanceDifficultyTweaker"] = new
+            {
+                id = "net.itsthesky.ConstanceDifficultyTweaker",
+                summary = "Tune enemy damage, health and spawn rates to your liking.",
+                descriptionMarkdown = "## About\n\nThis mod exposes the **difficulty** values of the game.\n\n- Enemy damage and health multipliers\n- Spawn rate tuning\n\nSee the [website](https://example.invalid) for the full guide.",
+                links = new { },
+                banner = new { url = Uri("banner.png"), thumbUrl = Uri("banner.png"), width = 1100, height = 300 },
+                screenshots = shots.Select((s, i) => new
+                {
+                    url = Uri(s.Name),
+                    thumbUrl = Uri(s.Name),
+                    caption = $"Sample screenshot {i + 1}",
+                    width = 1280,
+                    height = 720,
+                }).ToArray(),
+                rating = new { average = 4.6, count = 27 },
+                commentCount = 12,
+                pageUrl = "https://example.invalid/mods/net.itsthesky.ConstanceDifficultyTweaker",
+                updatedAt = "2026-12-10T00:00:00+00:00",
+            },
+        };
+        string path = Path.Combine(workDirectory, "meta.json");
+        File.WriteAllText(path, JsonSerializer.Serialize(
+            new { schemaVersion = 1, generatedAt = "2026-12-10T00:00:00+00:00", mods = meta },
+            new JsonSerializerOptions { WriteIndented = true }));
+        return path;
+    }
+
     public static string CreateSampleDatabase(string workDirectory)
     {
         string iconsDirectory = Path.Combine(workDirectory, "icons");

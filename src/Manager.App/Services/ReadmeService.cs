@@ -65,7 +65,7 @@ public sealed partial class ReadmeService : IReadmeService
         return parts.Length == 2 ? parts[0] + "/" + parts[1] : null;
     }
 
-    internal static string StripMarkdown(string markdown)
+    public static string StripMarkdown(string markdown)
     {
         string text = markdown.Replace("\r\n", "\n");
         text = CodeFenceRegex().Replace(text, string.Empty);
